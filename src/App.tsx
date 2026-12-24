@@ -116,7 +116,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="mt-8 max-w-prose sm:mt-12 space-y-2 px-1 text-sm text-soft">
+      <footer className="mx-auto mt-8 max-w-prose space-y-2 px-1 text-center text-sm text-balance text-soft sm:mt-12">
         <p>
           Contribute by {RRSP_WINDOW.to} to deduct it for 2026. This page assumes you have unlimited
           RRSP room. Check your real limit in{" "}
