@@ -25,20 +25,20 @@ export function Headline({ extra, max, onChange, taxNow, taxAfter, withheld }: H
   return (
     <div className="flex items-start gap-3 sm:gap-10 lg:gap-6 xl:gap-8">
       {max > 0 && (
-        <div className="w-32 shrink-0 sm:w-48 lg:w-40 xl:w-44">
-          <label htmlFor="extra" className="block text-sm text-soft sm:text-base">
+        <div className="w-33 shrink-0 sm:w-44 lg:w-40 xl:w-44">
+          <label htmlFor="extra" className="block text-sm font-medium">
             Contribute more
           </label>
           <MoneyInput
             id="extra"
             value={extra}
             onChange={(value) => onChange(Math.min(max, value ?? 0))}
-            className="well mt-1.5 px-3 py-2 text-xl font-medium sm:px-4 sm:py-2.5 sm:text-2xl"
+            className="mt-1.5 h-12 text-xl"
           />
         </div>
       )}
       <div aria-live="polite" className="min-w-0">
-        <h2 className="text-sm text-soft sm:text-base">
+        <h2 className="text-sm font-medium">
           {refund === null ? "Tax you’d save" : owing ? "You’d owe" : "Your refund"}
         </h2>
         <p
@@ -69,13 +69,13 @@ export function Facts({ taxNow, taxAfter, withheld, nextHundred }: FactsProps) {
       value: dollars(Math.abs(now)),
     },
     now !== null && { label: "Tax saved", value: dollars(taxNow - taxAfter) },
-    { label: "2026 income tax", value: dollars(taxAfter) },
+    { label: "2026 tax", value: dollars(taxAfter) },
     { label: "Next $100 saves", value: dollarsAndCents(nextHundred) },
   ].filter((fact) => fact !== false);
 
   return (
     <div>
-      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-2">
+      <dl className="grid grid-cols-2 gap-2.5 sm:gap-3">
         {facts.map(({ label, value }) => (
           <div key={label} className="rounded-2xl bg-slip px-4 py-3 lg:bg-page">
             <dt className="text-sm text-soft">{label}</dt>

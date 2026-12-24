@@ -27,11 +27,6 @@
   }
 }
 
-@theme {
-  /* Where the three T4 fields fit side by side without their labels wrapping. */
-  --breakpoint-md: 52rem;
-}
-
 @theme inline {
   --color-page: var(--page);
   --color-slip: var(--slip);
@@ -52,18 +47,14 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
-  button,
-  summary {
+  button {
     cursor: pointer;
-  }
-  summary::-webkit-details-marker {
-    display: none;
   }
 }
 
 @utility card {
   border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  border-radius: 1.5rem;
+  border-radius: 1.25rem;
   background: var(--slip);
   box-shadow:
     0 1px 2px rgb(10 40 32 / 0.04),
@@ -72,13 +63,13 @@
 
 /* Lifts the pinned card clear of the cards that scroll beneath it. */
 @utility floating {
-  box-shadow: 0 10px 32px -6px rgb(10 40 32 / 0.28);
+  box-shadow: 0 6px 22px -6px rgb(10 40 32 / 0.2);
 }
 
 /* A rounded input area that lights up when the field inside it has focus. */
 @utility well {
   border: 1px solid var(--line);
-  border-radius: 1rem;
+  border-radius: 0.75rem;
   background: var(--page);
   transition:
     border-color 150ms,

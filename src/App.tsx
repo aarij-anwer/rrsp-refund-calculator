@@ -29,7 +29,7 @@ export default function App() {
   const taxAfter = taxAt(extra);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-xl lg:max-w-6xl px-4 py-5 sm:px-6 sm:py-12">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">
           RRSP refund calculator
