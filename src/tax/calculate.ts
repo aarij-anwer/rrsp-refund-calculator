@@ -150,15 +150,15 @@ export function rateDropMarkers(t4: T4, contributed: number): Marker[] {
     brackets.slice(1).forEach((bracket, i) =>
       thresholds.push({
         taxable: brackets[i]!.upTo,
-        label: `Out of ${name} ${percent(bracket.rate)} bracket`,
+        label: `Clears ${name} ${percent(bracket.rate)} rate`,
       }),
     );
-  addBrackets(FEDERAL.brackets, "the federal");
-  addBrackets(ONTARIO.brackets, "Ontario’s");
+  addBrackets(FEDERAL.brackets, "federal");
+  addBrackets(ONTARIO.brackets, "Ontario");
   for (const { over, rate } of ONTARIO.surtax) {
     thresholds.push({
       taxable: lastWhere(income, (taxable) => basicOntarioTax(t4, taxable) <= over),
-      label: `Clear of Ontario’s ${percent(rate)} surtax`,
+      label: `Clears Ontario ${percent(rate)} surtax`,
     });
   }
 

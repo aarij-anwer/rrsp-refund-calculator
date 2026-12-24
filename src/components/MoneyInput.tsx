@@ -33,6 +33,8 @@ export function MoneyInput({ id, value, onChange, placeholder, describedBy, clas
           onChange(parseMoney(e.target.value));
         }}
         onBlur={() => setDraft(null)}
+        enterKeyHint="done"
+        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       />
     </span>
   );

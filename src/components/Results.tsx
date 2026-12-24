@@ -1,52 +1,83 @@
 import { dollars, dollarsAndCents } from "../money";
+import { MoneyInput } from "./MoneyInput";
 
-interface Props {
+interface HeadlineProps {
   extra: number;
-  /** Tax still owed for the year before and after the extra contribution. */
+  /** Most that is worth contributing. 0 hides the contribution field. */
+  max: number;
+  onChange: (extra: number) => void;
   taxNow: number;
   taxAfter: number;
   /** Box 22, or null when it was left blank. */
+  withheld: number | null;
+}
+
+/** The contribution and what it gets you, side by side. */
+export function Headline({ extra, max, onChange, taxNow, taxAfter, withheld }: HeadlineProps) {
+  const refund = withheld === null ? null : withheld - taxAfter;
+  // Under 50 cents either way rounds to $0, which is neither a refund nor a balance.
+  const owing = refund !== null && Math.round(refund) < 0;
+  const amount = dollars(refund === null ? taxNow - taxAfter : Math.abs(refund));
+  // Six-figure amounts need smaller type to fit beside the field on a phone.
+  const size =
+    amount.length > 7
+      ? "text-[clamp(1.5rem,8.5vw,2.75rem)]"
+      : "text-[clamp(1.75rem,10.5vw,2.75rem)]";
+
+  return (
+    <div className="flex items-start gap-5 sm:gap-10">
+      {max > 0 && (
+        <div className="w-32 shrink-0 sm:w-48">
+          <label htmlFor="extra" className="block text-sm text-soft sm:text-base">
+            Contribute more
+          </label>
+          <MoneyInput
+            id="extra"
+            value={extra}
+            onChange={(value) => onChange(Math.min(max, value ?? 0))}
+            className="mt-1 border border-line bg-slip px-3 py-2 text-xl font-medium focus-within:border-accent sm:text-2xl"
+          />
+        </div>
+      )}
+      <div aria-live="polite" className="min-w-0">
+        <h2 className="text-sm text-soft sm:text-base">
+          {refund === null ? "Tax you’d save" : owing ? "You’d owe" : "Your refund"}
+        </h2>
+        <p
+          className={`mt-1 ${size} leading-[1.15] sm:leading-none font-semibold tracking-tight tabular-nums sm:text-7xl ${
+            owing ? "text-owe" : "text-accent"
+          }`}
+        >
+          {amount}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+interface FactsProps {
+  taxNow: number;
+  taxAfter: number;
   withheld: number | null;
   /** Tax the next $100 would save. */
   nextHundred: number;
 }
 
-export function Results({ extra, taxNow, taxAfter, withheld, nextHundred }: Props) {
-  const saved = taxNow - taxAfter;
+export function Facts({ taxNow, taxAfter, withheld, nextHundred }: FactsProps) {
   const now = withheld === null ? null : withheld - taxNow;
-  const after = withheld === null ? null : withheld - taxAfter;
-  // Under 50 cents either way rounds to $0, which is neither a refund nor a balance.
-  const owing = after !== null && Math.round(after) < 0;
-
   const facts = [
     now !== null && {
       label: Math.round(now) < 0 ? "You’d owe as of now" : "Refund as of now",
       value: dollars(Math.abs(now)),
     },
-    after !== null && { label: "Tax saved", value: dollars(saved) },
+    now !== null && { label: "Tax saved", value: dollars(taxNow - taxAfter) },
     { label: "Income tax for 2026", value: dollars(taxAfter) },
     { label: "Next $100 saves", value: dollarsAndCents(nextHundred) },
   ].filter((fact) => fact !== false);
 
   return (
     <div>
-      <div aria-live="polite">
-        <h2 className="text-soft">
-          {after === null ? "Tax you’d save" : owing ? "You’d still owe" : "Your refund"} if you
-          contribute {dollars(extra)} more
-        </h2>
-        <p
-          className={`text-6xl font-semibold tracking-tight tabular-nums sm:text-7xl ${
-            owing ? "text-owe" : "text-accent"
-          }`}
-        >
-          {dollars(after === null ? saved : Math.abs(after))}
-        </p>
-      </div>
-      {withheld === null && (
-        <p className="mt-2 text-sm text-soft">Add box 22 to see your refund.</p>
-      )}
-      <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:gap-x-10">
         {facts.map(({ label, value }) => (
           <div key={label}>
             <dt className="text-sm text-soft">{label}</dt>
@@ -54,6 +85,9 @@ export function Results({ extra, taxNow, taxAfter, withheld, nextHundred }: Prop
           </div>
         ))}
       </dl>
+      {withheld === null && (
+        <p className="mt-3 text-sm text-soft">Add box 22 to see your refund.</p>
+      )}
     </div>
   );
 }

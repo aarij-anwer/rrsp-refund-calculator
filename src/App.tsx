@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ContributionSlider } from "./components/ContributionSlider";
 import { Milestones } from "./components/Milestones";
-import { Results } from "./components/Results";
+import { Facts, Headline } from "./components/Results";
 import { emptyForm, T4Form } from "./components/T4Form";
 import { dollars } from "./money";
 import { calculateTax, maxUsefulContribution, rateDropMarkers, type T4 } from "./tax/calculate";
@@ -29,61 +29,72 @@ export default function App() {
   const taxAfter = taxAt(extra);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-12">
       <header>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">
           RRSP refund calculator
         </h1>
-        <p className="mt-2 max-w-prose text-soft">
-          Copy the boxes from your T4 to see how much a bigger RRSP contribution would add to your
-          2026 tax refund in Ontario.
+        <p className="mt-1 max-w-prose text-soft sm:mt-2">
+          See how much a bigger RRSP contribution adds to your 2026 Ontario tax refund.
         </p>
       </header>
 
-      <main className="mt-8 grid items-start gap-8 lg:grid-cols-[22rem_1fr] lg:gap-12">
+      <main className="mt-4 grid items-start gap-3 sm:mt-8 sm:gap-8 lg:grid-cols-[22rem_1fr] lg:gap-12">
         <T4Form values={form} onChange={setForm} />
 
         {!form.income ? (
-          <p className="border border-dashed border-line p-8 text-soft">
+          <p className="border border-dashed border-line p-4 text-soft sm:p-8">
             Enter box 14 from your T4 to see your estimate.
           </p>
         ) : (
-          <div className="min-w-0 space-y-10">
-            <Results
-              extra={extra}
-              taxNow={taxNow}
-              taxAfter={taxAfter}
-              withheld={withheld}
-              nextHundred={taxAfter - taxAt(extra + 100)}
-            />
-            {max > 0 ? (
-              <>
-                <div>
+          <div className="min-w-0 space-y-6 sm:space-y-8">
+            {/* Stays in view on small screens, so picking a row below visibly changes the refund. */}
+            <div className="sticky top-0 z-10 -mx-4 border-b border-line bg-page px-4 pt-3 pb-2 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:p-0">
+              <Headline
+                extra={extra}
+                max={max}
+                onChange={setTarget}
+                taxNow={taxNow}
+                taxAfter={taxAfter}
+                withheld={withheld}
+              />
+              {max > 0 && (
+                <div className="mt-2 sm:mt-4">
                   <ContributionSlider
                     extra={extra}
                     max={max}
                     markers={markers}
                     onChange={setTarget}
                   />
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 bg-tint px-4 py-3">
-                    <p>
-                      <strong>{dollars(max)} more</strong> brings your tax to $0, for{" "}
-                      {withheld === null ? (
-                        <strong>{dollars(taxNow)} in tax saved</strong>
-                      ) : (
-                        <strong>a {dollars(withheld)} refund</strong>
-                      )}
-                      . Going past that adds nothing this year.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setTarget(max)}
-                      className="bg-accent px-4 py-2 font-medium text-on-accent hover:opacity-90"
-                    >
-                      Go to maximum
-                    </button>
-                  </div>
                 </div>
+              )}
+            </div>
+            {max > 0 ? (
+              <>
+                <div className="flex items-center justify-between gap-4 bg-tint px-3 py-3 sm:px-4">
+                  <p>
+                    <strong>{dollars(max)} more</strong> brings your tax to $0, for{" "}
+                    {withheld === null ? (
+                      <strong>{dollars(taxNow)} in tax saved</strong>
+                    ) : (
+                      <strong>a {dollars(withheld)} refund</strong>
+                    )}
+                    .
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setTarget(max)}
+                    className="shrink-0 bg-accent px-4 py-2.5 font-medium text-on-accent hover:opacity-90"
+                  >
+                    Use max
+                  </button>
+                </div>
+                <Facts
+                  taxNow={taxNow}
+                  taxAfter={taxAfter}
+                  withheld={withheld}
+                  nextHundred={taxAfter - taxAt(extra + 100)}
+                />
                 <Milestones
                   markers={markers}
                   extra={extra}
@@ -103,7 +114,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="mt-12 max-w-prose space-y-2 border-t border-line pt-6 text-sm text-soft">
+      <footer className="mt-8 max-w-prose sm:mt-12 space-y-2 border-t border-line pt-6 text-sm text-soft">
         <p>
           Contribute by {RRSP_WINDOW.to} to deduct it for 2026. This page assumes you have unlimited
           RRSP room. Check your real limit in{" "}

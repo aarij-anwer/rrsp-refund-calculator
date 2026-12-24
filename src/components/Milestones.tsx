@@ -30,20 +30,19 @@ export function Milestones({ markers, extra, taxAt, withheld, onSelect }: Props)
         Where your savings rate drops
       </h2>
       <p className="mt-1 max-w-prose text-soft">
-        Each step saves less per dollar than the one before it, apart from small bumps where the
-        Ontario Health Premium changes. Pick a row to move the slider there.
+        Each step usually saves less per $100 than the last. Pick a row to try it.
       </p>
-      <div className="mt-4 overflow-x-auto border border-line bg-slip">
+      <div className="mt-4 border border-line bg-slip">
         <table className="w-full text-left tabular-nums">
           <thead className="border-b border-line text-sm text-soft">
             <tr>
-              <th scope="col" className="px-4 py-2 font-medium">
+              <th scope="col" className="px-3 py-2 font-medium sm:px-4">
                 Contribute
               </th>
-              <th scope="col" className="px-4 py-2 text-right font-medium">
+              <th scope="col" className="px-3 py-2 text-right font-medium sm:px-4">
                 {withheld === null ? "Tax saved" : "Refund"}
               </th>
-              <th scope="col" className="px-4 py-2 text-right font-medium">
+              <th scope="col" className="hidden px-4 py-2 text-right font-medium sm:table-cell">
                 Saved per $100 in this step
               </th>
             </tr>
@@ -57,20 +56,26 @@ export function Milestones({ markers, extra, taxAt, withheld, onSelect }: Props)
                   onClick={() => onSelect(amount)}
                   className={`cursor-pointer ${selected ? "bg-tint" : "hover:bg-tint/50"}`}
                 >
-                  <th scope="row" className="px-4 py-2.5 font-normal">
+                  <th scope="row" className="px-3 py-2.5 align-top font-normal sm:px-4 sm:align-middle">
                     <button type="button" aria-pressed={selected} className="text-left">
                       <span className="block font-semibold">{dollars(amount)} more</span>
                       <span className="block text-sm text-soft">{label}</span>
                     </button>
                   </th>
-                  <td className="px-4 py-2.5 text-right">
+                  <td className="px-3 py-2.5 text-right align-top whitespace-nowrap sm:px-4 sm:align-middle">
                     {Math.round(result) < 0 ? (
                       <span className="text-owe">Owe {dollars(-result)}</span>
                     ) : (
                       dollars(result)
                     )}
+                    {/* On phones the last column folds in under the refund. */}
+                    {perHundred !== null && (
+                      <span className="block text-sm text-soft sm:hidden">
+                        {dollarsAndCents(perHundred)} per $100
+                      </span>
+                    )}
                   </td>
-                  <td className="px-4 py-2.5 text-right">
+                  <td className="hidden px-4 py-2.5 text-right sm:table-cell">
                     {perHundred === null ? "–" : dollarsAndCents(perHundred)}
                   </td>
                 </tr>

@@ -1,7 +1,6 @@
 import type { CSSProperties, KeyboardEvent } from "react";
 import { dollars } from "../money";
 import type { Marker } from "../tax/calculate";
-import { MoneyInput } from "./MoneyInput";
 
 interface Props {
   extra: number;
@@ -37,21 +36,9 @@ export function ContributionSlider({ extra, max, markers, onChange }: Props) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <label htmlFor="extra" className="font-semibold">
-          Additional contribution
-        </label>
-        <MoneyInput
-          id="extra"
-          value={extra}
-          onChange={(value) => onChange(Math.min(max, value ?? 0))}
-          className="w-36 border border-line bg-slip px-3 py-1.5 text-lg font-medium focus-within:border-accent"
-        />
-      </div>
-
       <input
         type="range"
-        className="range mt-4"
+        className="range"
         style={{ "--fill": `${(extra / max) * 100}%` } as CSSProperties}
         min={0}
         max={max}
@@ -62,7 +49,7 @@ export function ContributionSlider({ extra, max, markers, onChange }: Props) {
         onChange={(e) => onChange(snap(e.target.valueAsNumber))}
         onKeyDown={onKeyDown}
       />
-      <div aria-hidden className="relative mx-3.5 h-2">
+      <div aria-hidden className="relative mx-3.5 -mt-2 h-2">
         {markers.map(({ amount, label }) => (
           <span
             key={label}
@@ -71,7 +58,7 @@ export function ContributionSlider({ extra, max, markers, onChange }: Props) {
           />
         ))}
       </div>
-      <div className="mt-1 flex justify-between text-sm text-soft tabular-nums">
+      <div className="mt-0.5 flex justify-between text-sm text-soft tabular-nums">
         <span>$0</span>
         <span>{dollars(max)}</span>
       </div>

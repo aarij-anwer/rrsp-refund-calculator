@@ -59,7 +59,7 @@
   appearance: none;
   display: block;
   width: 100%;
-  height: var(--thumb);
+  height: 2.75rem; /* full-size touch target around the thin track */
   background: transparent;
   cursor: pointer;
 }

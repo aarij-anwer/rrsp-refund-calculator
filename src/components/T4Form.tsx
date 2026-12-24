@@ -48,7 +48,7 @@ export function T4Form({ values, onChange }: Props) {
   const field = ({ id, label, box, hint, placeholder }: FieldProps) => (
     <div
       key={id}
-      className="px-4 py-3 focus-within:bg-tint/50 focus-within:shadow-[inset_3px_0_0_var(--accent)]"
+      className="px-3 py-2.5 focus-within:bg-tint/50 sm:px-4 sm:py-3 focus-within:shadow-[inset_3px_0_0_var(--accent)]"
     >
       <label htmlFor={id} className="flex items-center gap-2 text-sm text-soft">
         {box && (
@@ -65,7 +65,7 @@ export function T4Form({ values, onChange }: Props) {
         onChange={(value) => onChange({ ...values, [id]: value })}
         placeholder={placeholder}
         describedBy={hint ? `${id}-hint` : undefined}
-        className="mt-1 text-xl font-medium"
+        className="mt-0.5 text-xl font-medium"
       />
       {hint && (
         <p id={`${id}-hint`} className="mt-1 text-sm text-soft">
@@ -80,30 +80,29 @@ export function T4Form({ values, onChange }: Props) {
 
   return (
     <form onSubmit={(e) => e.preventDefault()} className="border border-ink/70 bg-slip">
-      <div className="flex items-baseline justify-between border-b border-ink/70 px-4 py-2">
-        <h2 className="font-semibold">Your T4</h2>
+      <div className="flex items-baseline justify-between border-b border-ink/70 px-3 py-2 sm:px-4">
+        <h2 className="font-semibold">From your T4</h2>
         <span className="text-sm text-soft">2026, Ontario</span>
       </div>
       <div className="divide-y divide-line">
-        {field({ id: "income", box: "14", label: "Employment income", placeholder: "e.g. 85,000" })}
-        {field({
-          id: "withheld",
-          box: "22",
-          label: "Income tax deducted",
-          placeholder: "e.g. 15,500",
-          hint: suspicious
-            ? "This is more than your income. Check that boxes 14 and 22 aren’t swapped."
-            : undefined,
-        })}
+        <div className="grid grid-cols-2 divide-x divide-line lg:grid-cols-1 lg:divide-x-0 lg:divide-y">
+          {field({ id: "income", box: "14", label: "Income", placeholder: "85,000" })}
+          {field({ id: "withheld", box: "22", label: "Tax deducted", placeholder: "15,500" })}
+        </div>
+        {suspicious && (
+          <p role="status" className="px-3 py-2 text-sm text-owe sm:px-4">
+            Box 22 is more than box 14. Check that they aren’t swapped.
+          </p>
+        )}
         {field({
           id: "contributed",
           label: "RRSP contributions to date",
           placeholder: "0",
-          hint: `Made ${RRSP_WINDOW.from} to ${RRSP_WINDOW.to}, including any group RRSP at work.`,
+          hint: `Since ${RRSP_WINDOW.from}, including group RRSPs.`,
         })}
         <details className="group">
-          <summary className="px-4 py-3 text-sm font-medium text-accent">More T4 boxes</summary>
-          <div className="grid divide-y divide-line border-t border-line">
+          <summary className="px-3 py-3 text-sm sm:px-4 font-medium text-accent">More T4 boxes</summary>
+          <div className="divide-y divide-line border-t border-line">
             {moreBoxes.map(field)}
           </div>
         </details>
