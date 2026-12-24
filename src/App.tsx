@@ -13,20 +13,25 @@ export default function App() {
 
   const { withheld } = form;
   const contributed = form.contributed ?? 0;
+  const limit = form.limit ?? Infinity;
   const { t4, markers, maxTotal } = useMemo(() => {
     const t4: T4 = { ...form, income: form.income ?? 0 };
     return {
       t4,
-      markers: rateDropMarkers(t4, form.contributed ?? 0),
+      markers: rateDropMarkers(t4, form.contributed ?? 0, form.limit ?? Infinity),
       maxTotal: maxUsefulContribution(t4),
     };
   }, [form]);
 
-  const taxAt = (extra: number) => calculateTax(t4, contributed + extra).total;
+  // Contributions past the limit can't be deducted, so they don't lower the tax.
+  const deductible = (extra: number) => Math.min(contributed + extra, limit);
+  const taxAt = (extra: number) => calculateTax(t4, deductible(extra)).total;
   const max = markers.at(-1)?.amount ?? 0;
   const extra = Math.min(target, max);
   const taxNow = taxAt(0);
   const taxAfter = taxAt(extra);
+  const reachesZero = deductible(max) >= maxTotal;
+  const best = withheld === null ? taxNow - taxAt(max) : withheld - taxAt(max);
 
   return (
     <div className="mx-auto max-w-xl lg:max-w-5xl px-4 py-5 sm:px-6 sm:py-12">
@@ -72,12 +77,16 @@ export default function App() {
               <>
                 <div className="flex items-center justify-between gap-4 rounded-2xl bg-tint px-4 py-3.5">
                   <p className="text-pretty">
-                    <strong>{dollars(max)} more</strong> brings your tax to $0, for{" "}
-                    {withheld === null ? (
-                      <strong>{dollars(taxNow)} in tax saved</strong>
-                    ) : (
-                      <strong>a {dollars(withheld)} refund</strong>
-                    )}
+                    <strong>{dollars(max)} more</strong>{" "}
+                    {reachesZero ? "brings your tax to $0" : "reaches your limit"}
+                    {Math.round(best) < 0 ? ", but you’d still " : ", for "}
+                    <strong>
+                      {withheld === null
+                        ? `${dollars(best)} in tax saved`
+                        : Math.round(best) < 0
+                          ? `owe ${dollars(-best)}`
+                          : `a\u00a0${dollars(best)} refund`}
+                    </strong>
                     .
                   </p>
                   <button
@@ -97,8 +106,10 @@ export default function App() {
               </>
             ) : (
               <p className="rounded-2xl bg-tint px-4 py-3.5">
-                Your income tax is already $0, so contributing more won’t add to this year’s refund.
-                {contributed > maxTotal &&
+                {reachesZero ? "Your income tax is already $0" : "You’ve reached your RRSP limit"},
+                so contributing more won’t add to this year’s refund.
+                {reachesZero &&
+                  contributed > maxTotal &&
                   ` You only need to deduct ${dollars(maxTotal)} of your contributions. You can save the other ${dollars(contributed - maxTotal)} to deduct in a later year.`}
               </p>
             )}
@@ -117,8 +128,10 @@ export default function App() {
 
       <footer className="mt-8 space-y-2 text-center text-sm text-soft sm:mt-12">
         <p>
-          Contribute by {RRSP_WINDOW.to} to deduct it for 2026. This page assumes you have unlimited
-          RRSP room. Check your real limit in{" "}
+          Contribute by {RRSP_WINDOW.to} to deduct it for 2026.
+          {form.limit === null &&
+            " With no limit entered, this page assumes unlimited RRSP room."}{" "}
+          Check your limit in{" "}
           <a
             className="text-accent underline"
             href="https://www.canada.ca/en/revenue-agency/services/e-services/cra-login-services.html"

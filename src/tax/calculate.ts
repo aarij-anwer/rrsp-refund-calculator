@@ -142,11 +142,14 @@ const percent = (rate: number) => `${+(rate * 100).toFixed(2)}%`;
 
 /**
  * Points along the way to $0 tax where the tax rate drops, as amounts to
- * contribute on top of `contributed`. The last one is the maximum refund.
+ * contribute on top of `contributed`. The last one is the maximum refund, or
+ * the RRSP limit when that comes first.
  */
-export function rateDropMarkers(t4: T4, contributed: number): Marker[] {
+export function rateDropMarkers(t4: T4, contributed: number, limit = Infinity): Marker[] {
   const income = incomeBeforeRrsp(t4);
-  const max = maxUsefulContribution(t4) - contributed;
+  const toZeroTax = Math.ceil(maxUsefulContribution(t4) - contributed);
+  const room = Math.floor(limit - contributed);
+  const max = Math.min(toZeroTax, room);
   if (max <= 0) return [];
 
   const thresholds: { taxable: number; label: string }[] = [];
@@ -172,5 +175,6 @@ export function rateDropMarkers(t4: T4, contributed: number): Marker[] {
     .filter(({ amount }) => amount > 0 && amount < max)
     .sort((a, b) => a.amount - b.amount);
 
-  return [...markers, { amount: Math.ceil(max), label: "Maximum refund, $0 tax" }];
+  const label = room < toZeroTax ? "Reaches your RRSP limit" : "Maximum refund, $0 tax";
+  return [...markers, { amount: max, label }];
 }

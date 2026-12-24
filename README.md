@@ -16,7 +16,7 @@ pnpm dev
 ## What it assumes
 
 - You live in Ontario and have one T4 and no other income, deductions or credits.
-- You have unlimited RRSP contribution room. Check your real limit in CRA My Account.
+- You have unlimited RRSP contribution room, unless you enter your limit. It is your full limit for 2026, before this year's contributions, and is in CRA My Account.
 - Blank CPP and EI boxes are estimated from box 14. Amounts above the yearly maximums are ignored, although the CRA refunds those separately.
 
 It is an estimate, not tax advice.

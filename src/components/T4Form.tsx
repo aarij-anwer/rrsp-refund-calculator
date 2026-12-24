@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { inputAmount } from "../money";
+import { dollars, inputAmount } from "../money";
 import { estimatePayroll } from "../tax/calculate";
 import { RRSP_WINDOW } from "../tax/rates2026";
 import { MoneyInput } from "./MoneyInput";
@@ -8,6 +8,8 @@ export interface FormValues {
   income: number | null;
   withheld: number | null;
   contributed: number | null;
+  /** RRSP limit for the year, before any contributions. Blank means unlimited. */
+  limit: number | null;
   cpp: number | null;
   cpp2: number | null;
   ei: number | null;
@@ -19,6 +21,7 @@ export const emptyForm: FormValues = {
   income: null,
   withheld: null,
   contributed: null,
+  limit: null,
   cpp: null,
   cpp2: null,
   ei: null,
@@ -30,7 +33,9 @@ interface FieldProps {
   id: keyof FormValues;
   label: string;
   box?: string;
-  placeholder: string;
+  placeholder?: string;
+  /** Shown under the input. */
+  note?: string;
   describedBy?: string;
 }
 
@@ -41,7 +46,12 @@ const mainFields: FieldProps[] = [
     id: "contributed",
     label: "RRSP contributions to date",
     placeholder: "0",
-    describedBy: "contributed-note",
+    note: `Since ${RRSP_WINDOW.from}, including group RRSPs.`,
+  },
+  {
+    id: "limit",
+    label: "RRSP contribution limit",
+    note: "Your full 2026 limit, before the contributions above. Blank means unlimited.",
   },
 ];
 
@@ -68,7 +78,7 @@ export function T4Form({ values, onChange }: Props) {
   ];
 
   const field = (
-    { id, label, box, placeholder, describedBy }: FieldProps,
+    { id, label, box, placeholder, note, describedBy }: FieldProps,
     layout: string,
     size: string,
   ) => (
@@ -82,23 +92,31 @@ export function T4Form({ values, onChange }: Props) {
         value={values[id]}
         onChange={(value) => onChange({ ...values, [id]: value })}
         placeholder={placeholder}
-        describedBy={describedBy}
+        describedBy={note ? `${id}-note` : describedBy}
         className={size}
       />
+      {note && (
+        <p id={`${id}-note`} className="text-sm text-pretty text-soft">
+          {note}
+        </p>
+      )}
     </div>
   );
 
   const suspicious =
     values.income !== null && values.withheld !== null && values.withheld > values.income;
+  const overLimit = values.limit === null ? 0 : (values.contributed ?? 0) - values.limit;
 
   return (
     <form onSubmit={(e) => e.preventDefault()} className="card p-4 sm:p-6">
       <h2 className="text-lg font-semibold tracking-tight">Your T4 and RRSP</h2>
       <div className="mt-4 grid gap-4">
         {mainFields.map((props) => field(props, "space-y-1.5", "h-14 text-xl"))}
-        <p id="contributed-note" className="-mt-2 text-sm text-soft">
-          Since {RRSP_WINDOW.from}, including group RRSPs.
-        </p>
+        {overLimit > 0 && (
+          <p role="status" className="-mt-2 text-sm text-owe">
+            You’re {dollars(overLimit)} over your limit. You can’t deduct that part for 2026.
+          </p>
+        )}
         <button
           type="button"
           aria-expanded={showMore}

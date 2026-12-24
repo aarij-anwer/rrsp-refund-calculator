@@ -144,6 +144,29 @@ describe("rateDropMarkers", () => {
     expect(rateDropMarkers(t4(60_000), 39_435)).toEqual([]);
     expect(rateDropMarkers(t4(60_000), 60_000)).toEqual([]);
   });
+
+  it("stops at the RRSP limit, less what is already contributed", () => {
+    const all = rateDropMarkers(t4(120_000), 5_000);
+    const limited = rateDropMarkers(t4(120_000), 5_000, 30_000);
+    expect(limited.at(-1)).toEqual({ amount: 25_000, label: "Reaches your RRSP limit" });
+    expect(limited.slice(0, -1)).toEqual(all.filter((m) => m.amount < 25_000));
+  });
+
+  it("ignores a limit that is at or past $0 tax", () => {
+    const all = rateDropMarkers(t4(60_000), 0);
+    expect(rateDropMarkers(t4(60_000), 0, 39_435)).toEqual(all);
+    expect(rateDropMarkers(t4(60_000), 0, 50_000)).toEqual(all);
+  });
+
+  it("is empty when the limit is used up, passed or zero", () => {
+    expect(rateDropMarkers(t4(60_000), 10_000, 10_000)).toEqual([]);
+    expect(rateDropMarkers(t4(60_000), 12_000, 10_000)).toEqual([]);
+    expect(rateDropMarkers(t4(60_000), 0, 0)).toEqual([]);
+  });
+
+  it("never rounds up past the limit", () => {
+    expect(rateDropMarkers(t4(60_000), 0.5, 10_000).at(-1)!.amount).toBe(9_999);
+  });
 });
 
 describe("estimatePayroll", () => {
