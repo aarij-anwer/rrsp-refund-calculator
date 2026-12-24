@@ -48,8 +48,7 @@ export default function App() {
           </p>
         ) : (
           <div className="flex flex-col gap-3 sm:gap-6">
-            {/* Stays in view while scrolling, so picking a row below visibly changes the refund. */}
-            <div className="card floating sticky top-2 z-10 p-3.5 sm:p-6">
+            <div className="card p-3.5 sm:p-6">
               <Headline
                 extra={extra}
                 max={max}

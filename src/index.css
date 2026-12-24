@@ -61,11 +61,6 @@
     0 8px 28px -8px rgb(10 40 32 / 0.1);
 }
 
-/* Lifts the pinned card clear of the cards that scroll beneath it. */
-@utility floating {
-  box-shadow: 0 6px 22px -6px rgb(10 40 32 / 0.2);
-}
-
 /* A rounded input area that lights up when the field inside it has focus. */
 @utility well {
   border: 1px solid var(--line);

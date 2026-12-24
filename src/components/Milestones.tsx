@@ -32,7 +32,7 @@ export function Milestones({ markers, extra, taxAt, withheld, onSelect }: Props)
       <p className="mt-1 max-w-prose text-soft">
         Each step usually saves less per $100. Pick a row to try it.
       </p>
-      <div className="-mx-1.5 mt-3 sm:-mx-3">
+      <div className="-mx-2.5 mt-3 sm:-mx-4">
         <table className="w-full border-separate border-spacing-x-0 border-spacing-y-1 text-left tabular-nums">
           <thead className="text-sm text-soft">
             <tr>
