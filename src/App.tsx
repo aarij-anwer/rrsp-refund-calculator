@@ -36,7 +36,9 @@ export default function App() {
   return (
     <div className="mx-auto max-w-xl lg:max-w-5xl px-4 py-5 sm:px-6 sm:py-12">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">Refund Calculator</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">
+          RRSP Refund Calculator
+        </h1>
         <p className="mt-1 max-w-prose text-soft sm:mt-2">
           See how much to put in your RRSP and what you’d get back. For 2026 taxes in Ontario.
         </p>
