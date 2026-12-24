@@ -94,13 +94,9 @@ export function T4Form({ values, onChange }: Props) {
   return (
     <form onSubmit={(e) => e.preventDefault()} className="card p-4 sm:p-6">
       <h2 className="text-lg font-semibold tracking-tight">Your T4 and RRSP</h2>
-      <div className="mt-4 grid gap-4 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-2">
+      <div className="mt-4 grid gap-4">
         {mainFields.map((props) => field(props, "space-y-1.5", "h-14 text-xl"))}
-        {/* On wide screens the note and the toggle share the row under the fields. */}
-        <p
-          id="contributed-note"
-          className="-mt-2 text-sm text-soft lg:col-start-3 lg:row-start-2 lg:mt-0"
-        >
+        <p id="contributed-note" className="-mt-2 text-sm text-soft">
           Since {RRSP_WINDOW.from}, including group RRSPs.
         </p>
         <button
@@ -108,7 +104,7 @@ export function T4Form({ values, onChange }: Props) {
           aria-expanded={showMore}
           aria-controls="more-boxes"
           onClick={() => setShowMore(!showMore)}
-          className="flex items-center gap-1.5 justify-self-start rounded-md text-sm font-medium text-accent hover:underline lg:col-start-1 lg:row-start-2"
+          className="flex items-center gap-1.5 justify-self-start rounded-md text-sm font-medium text-accent hover:underline"
         >
           {showMore ? "Fewer T4 boxes" : "More T4 boxes"}
           <svg
@@ -136,13 +132,12 @@ export function T4Form({ values, onChange }: Props) {
         <p id="estimate-note" className="text-sm text-soft">
           CPP and EI are estimates. Type over them if your T4 is different.
         </p>
-        {/* A list with amounts down the right, then five across once there is room. */}
-        <div className="mt-4 grid gap-3 lg:grid-cols-5 lg:gap-5">
+        <div className="mt-4 grid gap-3">
           {moreFields.map((props) =>
             field(
               props,
-              "flex items-center justify-between gap-2 lg:block lg:space-y-1.5",
-              `h-12 w-32 shrink-0 text-lg min-[360px]:w-40 lg:w-full ${props.describedBy ? "[&_input]:placeholder:text-soft" : ""}`,
+              "flex items-center justify-between gap-2",
+              `h-12 w-32 shrink-0 text-lg ${props.describedBy ? "[&_input]:placeholder:text-soft" : ""}`,
             ),
           )}
         </div>

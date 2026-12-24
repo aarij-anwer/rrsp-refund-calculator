@@ -36,18 +36,15 @@ export function Milestones({ markers, extra, taxAt, withheld, onSelect }: Props)
         <table className="w-full border-separate border-spacing-x-0 border-spacing-y-1 text-left tabular-nums">
           <thead className="text-sm text-soft">
             <tr>
-              <th scope="col" className="px-2.5 py-2 font-medium sm:px-4 lg:px-2.5 xl:px-4">
+              <th scope="col" className="px-2.5 py-2 font-medium sm:px-4">
                 Contribute
               </th>
-              <th
-                scope="col"
-                className="px-2.5 py-2 text-right font-medium sm:px-4 lg:px-2.5 xl:px-4"
-              >
+              <th scope="col" className="px-2.5 py-2 text-right font-medium sm:px-4">
                 {withheld === null ? "Tax saved" : "Refund"}
               </th>
               <th
                 scope="col"
-                className="hidden px-4 py-2 text-right font-medium whitespace-nowrap lg:px-2.5 xl:px-4 sm:table-cell"
+                className="hidden px-4 py-2 text-right font-medium whitespace-nowrap sm:table-cell"
               >
                 Saved per $100
               </th>
@@ -64,14 +61,14 @@ export function Milestones({ markers, extra, taxAt, withheld, onSelect }: Props)
                 >
                   <th
                     scope="row"
-                    className="rounded-l-2xl px-2.5 py-2.5 align-top font-normal sm:px-4 lg:px-2.5 xl:px-4 sm:align-middle"
+                    className="rounded-l-2xl px-2.5 py-2.5 align-top font-normal sm:px-4 sm:align-middle"
                   >
                     <button type="button" aria-pressed={selected} className="text-left">
                       <span className="block font-semibold">{dollars(amount)} more</span>
                       <span className="block text-[13px] text-soft sm:text-sm">{label}</span>
                     </button>
                   </th>
-                  <td className="px-2.5 py-2.5 text-right align-top max-sm:rounded-r-2xl whitespace-nowrap sm:px-4 lg:px-2.5 xl:px-4 sm:align-middle">
+                  <td className="px-2.5 py-2.5 text-right align-top max-sm:rounded-r-2xl whitespace-nowrap sm:px-4 sm:align-middle">
                     {Math.round(result) < 0 ? (
                       <span className="text-owe">Owe {dollars(-result)}</span>
                     ) : (
@@ -84,7 +81,7 @@ export function Milestones({ markers, extra, taxAt, withheld, onSelect }: Props)
                       </span>
                     )}
                   </td>
-                  <td className="hidden rounded-r-2xl px-4 lg:px-2.5 xl:px-4 py-2.5 text-right sm:table-cell">
+                  <td className="hidden rounded-r-2xl px-4 py-2.5 text-right sm:table-cell">
                     {perHundred === null ? "–" : dollarsAndCents(perHundred)}
                   </td>
                 </tr>

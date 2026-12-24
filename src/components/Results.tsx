@@ -18,14 +18,14 @@ export function Headline({ extra, max, onChange, taxNow, taxAfter, withheld }: H
   // Under 50 cents either way rounds to $0, which is neither a refund nor a balance.
   const owing = refund !== null && Math.round(refund) < 0;
   const amount = dollars(refund === null ? taxNow - taxAfter : Math.abs(refund));
-  // Six-figure amounts need smaller type to fit beside the field on a phone.
+  // Scales with the phone, and six figures go smaller still, to fit beside the field.
   const size =
-    amount.length > 7 ? "text-[clamp(1.5rem,8vw,2.75rem)]" : "text-[clamp(1.75rem,10.5vw,2.75rem)]";
+    amount.length > 7 ? "text-[clamp(1.5rem,8vw,2.75rem)]" : "text-[clamp(1.5rem,8.75vw,2.75rem)]";
 
   return (
-    <div className="flex items-start gap-3 sm:gap-10 lg:gap-6 xl:gap-8">
+    <div className="flex items-start gap-3 sm:gap-10">
       {max > 0 && (
-        <div className="w-33 shrink-0 sm:w-44 lg:w-40 xl:w-44">
+        <div className="w-33 shrink-0 sm:w-44">
           <label htmlFor="extra" className="block text-sm font-medium">
             Contribute more
           </label>
@@ -42,7 +42,7 @@ export function Headline({ extra, max, onChange, taxNow, taxAfter, withheld }: H
           {refund === null ? "Tax you’d save" : owing ? "You’d owe" : "Your refund"}
         </h2>
         <p
-          className={`mt-1.5 ${size} leading-[1.15] sm:leading-none font-semibold tracking-tight tabular-nums sm:text-6xl lg:text-5xl xl:text-6xl ${
+          className={`mt-1.5 ${size} leading-[1.15] sm:leading-none font-semibold tracking-tight tabular-nums sm:text-6xl ${
             owing ? "text-owe" : "text-accent"
           }`}
         >
@@ -77,7 +77,7 @@ export function Facts({ taxNow, taxAfter, withheld, nextHundred }: FactsProps) {
     <div>
       <dl className="grid grid-cols-2 gap-2.5 sm:gap-3">
         {facts.map(({ label, value }) => (
-          <div key={label} className="rounded-2xl bg-slip px-4 py-3 lg:bg-page">
+          <div key={label} className="rounded-2xl bg-slip px-4 py-3">
             <dt className="text-sm text-soft">{label}</dt>
             <dd className="text-lg font-medium tabular-nums">{value}</dd>
           </div>
