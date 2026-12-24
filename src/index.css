@@ -27,6 +27,11 @@
   }
 }
 
+@theme {
+  /* Where the three T4 fields fit side by side without their labels wrapping. */
+  --breakpoint-md: 52rem;
+}
+
 @theme inline {
   --color-page: var(--page);
   --color-slip: var(--slip);

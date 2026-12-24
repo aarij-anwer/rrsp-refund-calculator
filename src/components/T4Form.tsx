@@ -30,6 +30,8 @@ interface FieldProps {
   shortLabel?: string;
   box?: string;
   className?: string;
+  /** The three main fields are bigger than the optional ones. */
+  large?: boolean;
   hint?: string;
   placeholder?: string;
 }
@@ -61,38 +63,51 @@ interface Props {
 }
 
 export function T4Form({ values, onChange }: Props) {
-  const field = ({ id, label, shortLabel, box, hint, placeholder, className }: FieldProps) => (
-    <div
-      key={id}
-      onClick={() => document.getElementById(id)?.focus()}
-      className={`well cursor-text px-3 py-2.5 sm:px-4 sm:py-3.5 ${className ?? ""}`}
-    >
-      <label htmlFor={id} className="flex items-center gap-1.5 text-sm text-soft sm:gap-2">
-        {box && (
-          <span className="min-w-7 shrink-0 rounded-md bg-tint px-1.5 py-0.5 text-center text-xs font-semibold text-accent">
-            <span className="sr-only">Box </span>
-            {box}
-          </span>
-        )}
-        {shortLabel ? (
-          <>
-            <span className="sm:hidden">{shortLabel}</span>
-            <span className="hidden sm:inline">{label}</span>
-          </>
-        ) : (
-          label
-        )}
-      </label>
-      <MoneyInput
-        id={id}
-        value={values[id]}
-        onChange={(value) => onChange({ ...values, [id]: value })}
-        placeholder={placeholder}
-        describedBy={hint ? `${id}-hint` : undefined}
-        className="mt-0.5 text-xl font-medium sm:mt-1.5 sm:text-2xl"
-      />
+  const field = ({
+    id,
+    label,
+    shortLabel,
+    box,
+    hint,
+    placeholder,
+    className,
+    large,
+  }: FieldProps) => (
+    <div key={id} className={className}>
+      <div
+        onClick={() => document.getElementById(id)?.focus()}
+        className={`well cursor-text px-3 ${large ? "py-3.5 md:px-5 md:py-5" : "py-2.5 md:px-4 md:py-3.5"}`}
+      >
+        <label
+          htmlFor={id}
+          className={`flex items-center gap-1.5 text-sm text-soft sm:gap-2 ${large ? "lg:text-base" : ""}`}
+        >
+          {box && (
+            <span className="min-w-7 shrink-0 rounded-md bg-tint px-1.5 py-0.5 text-center text-xs font-semibold text-accent">
+              <span className="sr-only">Box </span>
+              {box}
+            </span>
+          )}
+          {shortLabel ? (
+            <>
+              <span className="md:hidden">{shortLabel}</span>
+              <span className="hidden md:inline">{label}</span>
+            </>
+          ) : (
+            label
+          )}
+        </label>
+        <MoneyInput
+          id={id}
+          value={values[id]}
+          onChange={(value) => onChange({ ...values, [id]: value })}
+          placeholder={placeholder}
+          describedBy={hint ? `${id}-hint` : undefined}
+          className={`font-medium ${large ? "mt-1.5 text-xl min-[360px]:text-2xl md:mt-2.5 md:text-3xl lg:text-4xl" : "mt-0.5 text-xl md:mt-1.5 md:text-2xl"}`}
+        />
+      </div>
       {hint && (
-        <p id={`${id}-hint`} className="mt-1 text-[13px] text-soft sm:text-sm">
+        <p id={`${id}-hint`} className="mt-2 px-1 text-[13px] text-soft">
           {hint}
         </p>
       )}
@@ -110,13 +125,14 @@ export function T4Form({ values, onChange }: Props) {
           Ontario 2026
         </span>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
+      <div className="mt-4 grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4">
         {field({
           id: "income",
           box: "14",
           label: "Employment income",
           shortLabel: "Income",
           placeholder: "85,000",
+          large: true,
         })}
         {field({
           id: "withheld",
@@ -124,13 +140,15 @@ export function T4Form({ values, onChange }: Props) {
           label: "Income tax deducted",
           shortLabel: "Tax deducted",
           placeholder: "15,500",
+          large: true,
         })}
         {field({
           id: "contributed",
           label: "RRSP contributions to date",
           placeholder: "0",
           hint: `Since ${RRSP_WINDOW.from}, including group RRSPs.`,
-          className: "col-span-2 sm:col-span-1",
+          className: "col-span-2 md:col-span-1",
+          large: true,
         })}
       </div>
       {suspicious && (
@@ -138,7 +156,8 @@ export function T4Form({ values, onChange }: Props) {
           Box 22 is more than box 14. Check that they aren’t swapped.
         </p>
       )}
-      <details className="group mt-2">
+      {/* From md up, the toggle sits beside the RRSP note, under the first two boxes. */}
+      <details className={`group mt-2 ${suspicious ? "" : "md:-mt-5"}`}>
         <summary className="-mx-2 inline-flex list-none items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-accent transition-colors hover:bg-tint">
           <svg
             aria-hidden
@@ -156,7 +175,7 @@ export function T4Form({ values, onChange }: Props) {
           </svg>
           More T4 boxes
         </summary>
-        <div className="mt-2 mb-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
+        <div className="mt-2 mb-2 grid grid-cols-2 gap-2.5 md:grid-cols-3 md:gap-4 xl:grid-cols-5">
           {moreBoxes.map((box) => field(box))}
         </div>
       </details>
