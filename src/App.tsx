@@ -39,19 +39,19 @@ export default function App() {
         </p>
       </header>
 
-      <main className="mt-4 space-y-3 sm:mt-8 sm:space-y-8 lg:space-y-10">
+      <main className="mt-4 space-y-3 sm:mt-8 sm:space-y-6">
         <T4Form values={form} onChange={setForm} />
 
         {!form.income ? (
-          <p className="border border-dashed border-line p-4 text-soft sm:p-8">
+          <p className="card p-5 text-center text-soft sm:p-12">
             Enter box 14 from your T4 to see your estimate.
           </p>
         ) : (
-          <div className="flex flex-col gap-6 sm:gap-8 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
+          <div className="flex flex-col gap-3 sm:gap-6 lg:grid lg:grid-cols-2 lg:items-start">
             {/* On small screens this wrapper disappears, so the sticky block can span the table too. */}
-            <div className="contents lg:flex lg:flex-col lg:gap-8">
+            <div className="contents lg:card lg:flex lg:flex-col lg:gap-6 lg:p-6">
               {/* Stays in view on small screens, so picking a row below visibly changes the refund. */}
-              <div className="sticky top-0 z-10 -mx-4 border-b border-line bg-page px-4 pt-3 pb-2 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:p-0">
+              <div className="max-lg:card max-lg:floating sticky top-2 z-10 p-3.5 sm:p-6 lg:static lg:p-0">
                 <Headline
                   extra={extra}
                   max={max}
@@ -73,7 +73,7 @@ export default function App() {
               </div>
               {max > 0 ? (
                 <>
-                  <div className="flex items-center justify-between gap-4 bg-tint px-3 py-3 sm:px-4">
+                  <div className="flex items-center justify-between gap-4 rounded-2xl bg-tint px-4 py-3.5">
                     <p>
                       <strong>{dollars(max)} more</strong> brings your tax to $0, for{" "}
                       {withheld === null ? (
@@ -86,7 +86,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setTarget(max)}
-                      className="shrink-0 bg-accent px-4 py-2.5 font-medium text-on-accent hover:opacity-90"
+                      className="shrink-0 rounded-full bg-accent px-5 py-2.5 font-medium text-on-accent transition hover:brightness-110 active:scale-95"
                     >
                       Use max
                     </button>
@@ -99,7 +99,7 @@ export default function App() {
                   />
                 </>
               ) : (
-                <p className="bg-tint px-4 py-3">
+                <p className="rounded-2xl bg-tint px-4 py-3.5">
                   Your income tax is already $0, so contributing more won’t add to this year’s
                   refund.
                   {contributed > maxTotal &&
@@ -120,7 +120,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="mt-8 max-w-prose sm:mt-12 space-y-2 border-t border-line pt-6 text-sm text-soft">
+      <footer className="mt-8 max-w-prose sm:mt-12 space-y-2 px-1 text-sm text-soft">
         <p>
           Contribute by {RRSP_WINDOW.to} to deduct it for 2026. This page assumes you have unlimited
           RRSP room. Check your real limit in{" "}

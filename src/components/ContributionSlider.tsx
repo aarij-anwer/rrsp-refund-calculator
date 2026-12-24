@@ -49,16 +49,16 @@ export function ContributionSlider({ extra, max, markers, onChange }: Props) {
         onChange={(e) => onChange(snap(e.target.valueAsNumber))}
         onKeyDown={onKeyDown}
       />
-      <div aria-hidden className="relative mx-3.5 -mt-2 h-2">
+      <div aria-hidden className="relative mx-3.5 -mt-1.5 h-1.5">
         {markers.map(({ amount, label }) => (
           <span
             key={label}
-            className="absolute h-2 w-0.5 -translate-x-1/2 bg-ink/60"
+            className="absolute size-1.5 -translate-x-1/2 rounded-full bg-soft/60"
             style={{ left: `${(amount / max) * 100}%` }}
           />
         ))}
       </div>
-      <div className="mt-0.5 flex justify-between text-sm text-soft tabular-nums">
+      <div className="mt-1.5 flex justify-between text-sm text-soft tabular-nums">
         <span>$0</span>
         <span>{dollars(max)}</span>
       </div>

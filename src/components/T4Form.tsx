@@ -35,17 +35,23 @@ interface FieldProps {
 }
 
 const moreBoxes: FieldProps[] = [
-  { id: "cpp", box: "16", label: "CPP contributions", placeholder: "Estimated" },
-  { id: "cpp2", box: "16A", label: "CPP2 contributions", placeholder: "Estimated" },
+  { id: "cpp", box: "16", label: "CPP contributions", shortLabel: "CPP", placeholder: "Estimated" },
+  {
+    id: "cpp2",
+    box: "16A",
+    label: "CPP2 contributions",
+    shortLabel: "CPP2",
+    placeholder: "Estimated",
+  },
   { id: "ei", box: "18", label: "EI premiums", placeholder: "Estimated" },
-  { id: "pension", box: "20", label: "RPP contributions", placeholder: "0" },
+  { id: "pension", box: "20", label: "RPP contributions", shortLabel: "RPP", placeholder: "0" },
   {
     id: "unionDues",
     box: "44",
     label: "Union dues",
     placeholder: "0",
     // Fills out the second row when the boxes sit three across.
-    className: "sm:col-span-2 lg:col-span-1",
+    className: "col-span-2 xl:col-span-1",
   },
 ];
 
@@ -59,11 +65,11 @@ export function T4Form({ values, onChange }: Props) {
     <div
       key={id}
       onClick={() => document.getElementById(id)?.focus()}
-      className={`cursor-text bg-slip px-3 py-2.5 focus-within:bg-tint focus-within:shadow-[inset_0_-3px_0_var(--accent)] sm:px-5 sm:py-4 ${className ?? ""}`}
+      className={`well cursor-text px-3 py-2.5 sm:px-4 sm:py-3.5 ${className ?? ""}`}
     >
-      <label htmlFor={id} className="flex items-center gap-2 text-sm text-soft sm:text-base">
+      <label htmlFor={id} className="flex items-center gap-1.5 text-sm text-soft sm:gap-2">
         {box && (
-          <span className="min-w-8 shrink-0 border border-line px-1 text-center text-xs font-semibold text-ink sm:text-sm">
+          <span className="min-w-7 shrink-0 rounded-md bg-tint px-1.5 py-0.5 text-center text-xs font-semibold text-accent">
             <span className="sr-only">Box </span>
             {box}
           </span>
@@ -83,10 +89,10 @@ export function T4Form({ values, onChange }: Props) {
         onChange={(value) => onChange({ ...values, [id]: value })}
         placeholder={placeholder}
         describedBy={hint ? `${id}-hint` : undefined}
-        className="mt-0.5 text-xl font-medium sm:mt-2 sm:text-3xl"
+        className="mt-0.5 text-xl font-medium sm:mt-1.5 sm:text-2xl"
       />
       {hint && (
-        <p id={`${id}-hint`} className="mt-1 text-sm text-soft">
+        <p id={`${id}-hint`} className="mt-1 text-[13px] text-soft sm:text-sm">
           {hint}
         </p>
       )}
@@ -96,14 +102,15 @@ export function T4Form({ values, onChange }: Props) {
   const suspicious =
     values.income !== null && values.withheld !== null && values.withheld > values.income;
 
-  // Cells are separated by the grid's background showing through 1px gaps.
   return (
-    <form onSubmit={(e) => e.preventDefault()} className="border border-ink/70 bg-slip">
-      <div className="flex items-baseline justify-between border-b border-ink/70 px-3 py-2 sm:px-5">
-        <h2 className="font-semibold">Your T4 and RRSP</h2>
-        <span className="text-sm text-soft">2026, Ontario</span>
+    <form onSubmit={(e) => e.preventDefault()} className="card p-3.5 pb-2 sm:p-6 sm:pb-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold tracking-tight">Your T4 and RRSP</h2>
+        <span className="rounded-full bg-tint px-3 py-1 text-sm font-medium text-accent">
+          Ontario 2026
+        </span>
       </div>
-      <div className="grid grid-cols-2 gap-px bg-line sm:grid-cols-3">
+      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
         {field({
           id: "income",
           box: "14",
@@ -127,15 +134,29 @@ export function T4Form({ values, onChange }: Props) {
         })}
       </div>
       {suspicious && (
-        <p role="status" className="border-t border-line px-3 py-2 text-sm text-owe sm:px-5">
+        <p role="status" className="mt-3 text-sm text-owe">
           Box 22 is more than box 14. Check that they aren’t swapped.
         </p>
       )}
-      <details className="border-t border-line">
-        <summary className="px-3 py-3 text-sm font-medium text-accent sm:px-5">
+      <details className="group mt-2">
+        <summary className="-mx-2 inline-flex list-none items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-accent transition-colors hover:bg-tint">
+          <svg
+            aria-hidden
+            viewBox="0 0 16 16"
+            className="size-4 transition-transform group-open:rotate-180"
+          >
+            <path
+              d="m4 6 4 4 4-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
           More T4 boxes
         </summary>
-        <div className="grid gap-px border-t border-line bg-line sm:grid-cols-3 lg:grid-cols-5">
+        <div className="mt-2 mb-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
           {moreBoxes.map((box) => field(box))}
         </div>
       </details>

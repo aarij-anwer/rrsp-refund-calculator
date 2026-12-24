@@ -20,14 +20,12 @@ export function Headline({ extra, max, onChange, taxNow, taxAfter, withheld }: H
   const amount = dollars(refund === null ? taxNow - taxAfter : Math.abs(refund));
   // Six-figure amounts need smaller type to fit beside the field on a phone.
   const size =
-    amount.length > 7
-      ? "text-[clamp(1.5rem,8.5vw,2.75rem)]"
-      : "text-[clamp(1.75rem,10.5vw,2.75rem)]";
+    amount.length > 7 ? "text-[clamp(1.5rem,8vw,2.75rem)]" : "text-[clamp(1.75rem,10.5vw,2.75rem)]";
 
   return (
-    <div className="flex items-start gap-5 sm:gap-10 lg:gap-6 xl:gap-10">
+    <div className="flex items-start gap-3 sm:gap-10 lg:gap-6 xl:gap-8">
       {max > 0 && (
-        <div className="w-32 shrink-0 sm:w-48 lg:w-40 xl:w-48">
+        <div className="w-32 shrink-0 sm:w-48 lg:w-40 xl:w-44">
           <label htmlFor="extra" className="block text-sm text-soft sm:text-base">
             Contribute more
           </label>
@@ -35,7 +33,7 @@ export function Headline({ extra, max, onChange, taxNow, taxAfter, withheld }: H
             id="extra"
             value={extra}
             onChange={(value) => onChange(Math.min(max, value ?? 0))}
-            className="mt-1 border border-line bg-slip px-3 py-2 text-xl font-medium focus-within:border-accent sm:text-2xl"
+            className="well mt-1.5 px-3 py-2 text-xl font-medium sm:px-4 sm:py-2.5 sm:text-2xl"
           />
         </div>
       )}
@@ -44,7 +42,7 @@ export function Headline({ extra, max, onChange, taxNow, taxAfter, withheld }: H
           {refund === null ? "Tax you’d save" : owing ? "You’d owe" : "Your refund"}
         </h2>
         <p
-          className={`mt-1 ${size} leading-[1.15] sm:leading-none font-semibold tracking-tight tabular-nums sm:text-7xl lg:text-6xl ${
+          className={`mt-1.5 ${size} leading-[1.15] sm:leading-none font-semibold tracking-tight tabular-nums sm:text-6xl lg:text-5xl xl:text-6xl ${
             owing ? "text-owe" : "text-accent"
           }`}
         >
@@ -77,9 +75,9 @@ export function Facts({ taxNow, taxAfter, withheld, nextHundred }: FactsProps) {
 
   return (
     <div>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:gap-x-10 lg:max-xl:grid">
+      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-2">
         {facts.map(({ label, value }) => (
-          <div key={label}>
+          <div key={label} className="rounded-2xl bg-slip px-4 py-3 lg:bg-page">
             <dt className="text-sm text-soft">{label}</dt>
             <dd className="text-lg font-medium tabular-nums">{value}</dd>
           </div>
