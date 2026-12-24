@@ -1,3 +1,30 @@
 # RRSP Refund Calculator
 
-Estimates how an extra RRSP contribution changes an Ontario resident's 2026 tax refund, from their T4.
+Copy the boxes from your T4 and see how much more to put in your RRSP to grow your 2026 Ontario tax refund, up to the point where your income tax reaches $0.
+
+Everything runs in the browser. Nothing is stored or sent anywhere.
+
+## Run it
+
+```bash
+pnpm install
+pnpm dev
+```
+
+`pnpm test` runs the tax tests, and `pnpm build` typechecks and builds to `dist/`.
+
+## What it assumes
+
+- You live in Ontario and have one T4 and no other income, deductions or credits.
+- You have unlimited RRSP contribution room. Check your real limit in CRA My Account.
+- Blank CPP and EI boxes are estimated from box 14. Amounts above the yearly maximums are ignored, although the CRA refunds those separately.
+
+It is an estimate, not tax advice.
+
+## How the tax is worked out
+
+It covers federal and Ontario brackets, the basic personal amounts, the Canada employment amount, CPP and EI credits, the enhanced CPP deduction, the Ontario surtax, the Ontario tax reduction and the Ontario Health Premium.
+
+All 2026 figures and their sources are in [`src/tax/rates2026.ts`](src/tax/rates2026.ts), and the calculation is in [`src/tax/calculate.ts`](src/tax/calculate.ts).
+
+Results match Wealthsimple's 2026 Ontario calculator to the dollar in five test cases between $60,000 and $250,000. At low incomes this one shows less tax, because it includes the Ontario tax reduction.

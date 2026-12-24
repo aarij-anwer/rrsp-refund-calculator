@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+import {
+  calculateTax,
+  healthPremium,
+  maxUsefulContribution,
+  payroll,
+  rateDropMarkers,
+  type T4,
+} from "./calculate";
+
+const t4 = (income: number, boxes: Partial<T4> = {}): T4 => ({
+  income,
+  cpp: null,
+  cpp2: null,
+  ei: null,
+  pension: null,
+  unionDues: null,
+  ...boxes,
+});
+
+/** Only the personal amounts apply, which is how published thresholds are quoted. */
+const noPayroll = { cpp: 0, cpp2: 0, ei: 0 };
+
+describe("calculateTax", () => {
+  it.each([
+    [25_000, 1_480.28, 5_361],
+    [60_000, 8_320.5, 39_435],
+    [85_000, 15_551.05, 63_873],
+    [120_000, 26_887.71, 98_873],
+    [250_000, 87_684.89, 228_873],
+  ])("matches the prototype at $%i", (income, tax, contribution) => {
+    expect(calculateTax(t4(income), 0).total).toBeCloseTo(tax, 1);
+    expect(maxUsefulContribution(t4(income))).toBe(contribution);
+  });
+
+  it("is zero for no income", () => {
+    expect(calculateTax(t4(0), 0).total).toBe(0);
+    expect(maxUsefulContribution(t4(0))).toBe(0);
+  });
+
+  it("deducts pension contributions and union dues like RRSP contributions", () => {
+    expect(calculateTax(t4(85_000, { pension: 3_000, unionDues: 1_000 }), 0).total).toBeCloseTo(
+      calculateTax(t4(85_000), 4_000).total,
+    );
+  });
+
+  it("never increases as contributions increase", () => {
+    for (const income of [18_000, 30_000, 49_000, 73_000, 130_000, 201_000, 400_000]) {
+      let previous = Infinity;
+      for (let rrsp = 0; rrsp <= income + 1_000; rrsp += 97) {
+        const { total } = calculateTax(t4(income), rrsp);
+        expect(total).toBeLessThanOrEqual(previous + 1e-9);
+        previous = total;
+      }
+    }
+  });
+});
+
+describe("published Ontario thresholds", () => {
+  it("charges no Ontario tax up to $18,930 (EY, 2026 budget)", () => {
+    expect(calculateTax(t4(18_929, noPayroll), 0).ontario).toBeCloseTo(0, 1);
+    expect(calculateTax(t4(18_950, noPayroll), 0).ontario).toBeGreaterThan(1);
+  });
+
+  it("finishes clawing back the tax reduction at $24,870 (EY, 2026 budget)", () => {
+    const at = (income: number) => calculateTax(t4(income, noPayroll), 0).ontario;
+    expect((at(24_800) - at(24_700)) / 100).toBeCloseTo(0.101, 4);
+    expect((at(25_000) - at(24_900)) / 100).toBeCloseTo(0.0505, 4);
+  });
+
+  it("starts the surtaxes at $94,907 and $111,814 (TaxTips)", () => {
+    const at = (income: number) => calculateTax(t4(income, noPayroll), 0).ontario;
+    const rate = (from: number) => (at(from + 50) - at(from)) / 50;
+    expect(rate(94_800)).toBeCloseTo(0.0915, 4);
+    expect(rate(94_910)).toBeCloseTo(0.0915 * 1.2, 4);
+    expect(rate(111_700)).toBeCloseTo(0.1116 * 1.2, 4);
+    expect(rate(111_820)).toBeCloseTo(0.1116 * 1.56, 4);
+  });
+
+  it.each([
+    [20_000, 0],
+    [22_500, 150],
+    [30_000, 300],
+    [37_000, 360],
+    [48_600, 600],
+    [100_000, 750],
+    [200_600, 900],
+    [500_000, 900],
+  ])("health premium at $%i is $%i", (taxable, premium) => {
+    expect(healthPremium(taxable)).toBeCloseTo(premium);
+  });
+});
+
+describe("Wealthsimple 2026 Ontario calculator (checked December 24, 2026)", () => {
+  it.each([
+    [60_000, 0, 5_338, 2_982],
+    [85_000, 0, 10_227, 5_324],
+    [85_000, 10_000, 8_177, 4_409],
+    [120_000, 10_000, 15_352, 7_847],
+    [250_000, 10_000, 50_595, 32_108],
+  ])("agrees at $%i with $%i in RRSP contributions", (income, rrsp, federal, provincial) => {
+    const result = calculateTax(t4(income), rrsp);
+    expect(Math.abs(result.federal - federal)).toBeLessThan(1);
+    expect(Math.abs(result.ontario + result.healthPremium - provincial)).toBeLessThan(1);
+  });
+});
+
+describe("payroll", () => {
+  it("estimates blank boxes, up to the 2026 maximums", () => {
+    const result = payroll(t4(100_000));
+    expect(result.baseCpp).toBeCloseTo(3_519.45);
+    expect(result.deductibleCpp).toBeCloseTo(1_127);
+    expect(result.ei).toBeCloseTo(1_123.07);
+  });
+
+  it("uses the boxes when they are filled in, including zero", () => {
+    expect(payroll(t4(100_000, { cpp: 595, cpp2: 0, ei: 0 }))).toEqual({
+      baseCpp: expect.closeTo(495),
+      deductibleCpp: expect.closeTo(100),
+      ei: 0,
+    });
+  });
+});
+
+describe("rateDropMarkers", () => {
+  it("lists rate drops in order and ends at the maximum", () => {
+    const markers = rateDropMarkers(t4(120_000), 5_000);
+    const amounts = markers.map((m) => m.amount);
+    expect(amounts).toEqual([...amounts].sort((a, b) => a - b));
+    expect(markers.at(-1)!.amount).toBe(98_873 - 5_000);
+  });
+
+  it("puts each marker where its rate actually stops applying", () => {
+    const slip = t4(120_000);
+    const saved = (from: number) =>
+      calculateTax(slip, from).federal - calculateTax(slip, from + 50).federal;
+    const marker = rateDropMarkers(slip, 0).find((m) => m.label.includes("federal 26%"))!;
+    expect(saved(marker.amount - 60) / 50).toBeCloseTo(0.26, 3);
+    expect(saved(marker.amount) / 50).toBeCloseTo(0.205, 3);
+  });
+
+  it("is empty once contributions already cover all tax", () => {
+    expect(rateDropMarkers(t4(60_000), 39_435)).toEqual([]);
+    expect(rateDropMarkers(t4(60_000), 60_000)).toEqual([]);
+  });
+});

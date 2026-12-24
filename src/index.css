@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --page: #f1f5f3;
+  --slip: #ffffff;
+  --ink: #15211d;
+  --soft: #53635d;
+  --line: #c3d0ca;
+  --accent: #0f6b5c;
+  --on-accent: #ffffff;
+  --tint: #ddeee9;
+  --owe: #a63c0c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0e1513;
+    --slip: #17201d;
+    --ink: #e8efec;
+    --soft: #9dafa8;
+    --line: #34433d;
+    --accent: #5cc7b2;
+    --on-accent: #08201b;
+    --tint: #1d3a34;
+    --owe: #f39a6b;
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-slip: var(--slip);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-tint: var(--tint);
+  --color-owe: var(--owe);
+}
+
+@layer base {
+  body {
+    @apply bg-page text-ink antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  button,
+  summary {
+    cursor: pointer;
+  }
+}
+
+/* The native range input can only be styled through vendor pseudo-elements. */
+.range {
+  --thumb: 1.75rem;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: var(--thumb);
+  background: transparent;
+  cursor: pointer;
+}
+.range::-webkit-slider-runnable-track {
+  height: 0.5rem;
+  border-radius: 1rem;
+  background: linear-gradient(to right, var(--accent) var(--fill), var(--line) var(--fill));
+}
+.range::-moz-range-track {
+  height: 0.5rem;
+  border-radius: 1rem;
+  background: linear-gradient(to right, var(--accent) var(--fill), var(--line) var(--fill));
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: -0.625rem;
+  border: 4px solid var(--slip);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 4px solid var(--slip);
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--line);
+}

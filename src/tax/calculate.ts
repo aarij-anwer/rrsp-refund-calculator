@@ -1,0 +1,172 @@
+import { CPP, EI, FEDERAL, ONTARIO, type Bracket } from "./rates2026";
+
+/** Amounts from a T4 slip. `null` means the box was left blank. */
+export interface T4 {
+  /** Box 14 */
+  income: number;
+  /** Box 16 */
+  cpp: number | null;
+  /** Box 16A */
+  cpp2: number | null;
+  /** Box 18 */
+  ei: number | null;
+  /** Box 20 */
+  pension: number | null;
+  /** Box 44 */
+  unionDues: number | null;
+}
+
+export interface TaxResult {
+  taxableIncome: number;
+  federal: number;
+  ontario: number;
+  healthPremium: number;
+  total: number;
+}
+
+export interface Marker {
+  /** Additional contribution, in whole dollars, that reaches this point. */
+  amount: number;
+  label: string;
+}
+
+const clamp = (n: number, min: number, max: number) => Math.min(Math.max(n, min), max);
+
+export function bracketTax(income: number, brackets: Bracket[]): number {
+  let tax = 0;
+  let from = 0;
+  for (const { upTo, rate } of brackets) {
+    if (income <= from) break;
+    tax += (Math.min(income, upTo) - from) * rate;
+    from = upTo;
+  }
+  return tax;
+}
+
+/** Payroll contributions, using the T4 boxes when given and estimating them from income when not. */
+export function payroll(t4: T4) {
+  const pensionable = clamp(t4.income, CPP.exemption, CPP.firstCeiling) - CPP.exemption;
+  const cppRate = CPP.baseRate + CPP.enhancedRate;
+  const maxCpp = (CPP.firstCeiling - CPP.exemption) * cppRate;
+  const maxCpp2 = (CPP.secondCeiling - CPP.firstCeiling) * CPP.secondRate;
+
+  const cpp = Math.min(t4.cpp ?? pensionable * cppRate, maxCpp);
+  const cpp2 = Math.min(
+    t4.cpp2 ??
+      (clamp(t4.income, CPP.firstCeiling, CPP.secondCeiling) - CPP.firstCeiling) * CPP.secondRate,
+    maxCpp2,
+  );
+  const ei = Math.min(t4.ei ?? t4.income * EI.rate, EI.maxInsurable * EI.rate);
+
+  return {
+    baseCpp: (cpp * CPP.baseRate) / cppRate,
+    deductibleCpp: (cpp * CPP.enhancedRate) / cppRate + cpp2,
+    ei,
+  };
+}
+
+/** Income after T4 deductions but before any RRSP deduction. */
+function incomeBeforeRrsp(t4: T4): number {
+  const deductions = payroll(t4).deductibleCpp + (t4.pension ?? 0) + (t4.unionDues ?? 0);
+  return Math.max(0, t4.income - deductions);
+}
+
+function federalTax(t4: T4, taxable: number): number {
+  const { max, min, phaseOutFrom, phaseOutTo } = FEDERAL.basicAmount;
+  const phasedOut = clamp((taxable - phaseOutFrom) / (phaseOutTo - phaseOutFrom), 0, 1);
+  const { baseCpp, ei } = payroll(t4);
+  const credits =
+    max - (max - min) * phasedOut + Math.min(t4.income, FEDERAL.employmentAmount) + baseCpp + ei;
+  return Math.max(0, bracketTax(taxable, FEDERAL.brackets) - credits * FEDERAL.creditRate);
+}
+
+/** Ontario tax after credits, before surtax and the low-income reduction. */
+function basicOntarioTax(t4: T4, taxable: number): number {
+  const { baseCpp, ei } = payroll(t4);
+  const credits = ONTARIO.basicAmount + baseCpp + ei;
+  return Math.max(0, bracketTax(taxable, ONTARIO.brackets) - credits * ONTARIO.creditRate);
+}
+
+function ontarioTax(t4: T4, taxable: number): number {
+  const basic = basicOntarioTax(t4, taxable);
+  const surtax = ONTARIO.surtax.reduce((sum, s) => sum + Math.max(0, basic - s.over) * s.rate, 0);
+  const tax = basic + surtax;
+  const reduction = Math.max(0, 2 * ONTARIO.taxReduction - tax);
+  return Math.max(0, tax - reduction);
+}
+
+export function healthPremium(taxable: number): number {
+  const step = ONTARIO.healthPremium.findLast((s) => taxable > s.from);
+  return step ? Math.min(step.cap, step.base + (taxable - step.from) * step.rate) : 0;
+}
+
+/** Income tax for the year after deducting `rrsp` in total contributions. */
+export function calculateTax(t4: T4, rrsp: number): TaxResult {
+  const taxableIncome = Math.max(0, incomeBeforeRrsp(t4) - rrsp);
+  const federal = federalTax(t4, taxableIncome);
+  const ontario = ontarioTax(t4, taxableIncome);
+  const premium = healthPremium(taxableIncome);
+  return {
+    taxableIncome,
+    federal,
+    ontario,
+    healthPremium: premium,
+    total: federal + ontario + premium,
+  };
+}
+
+/** Highest whole number in [0, max] for which `test` holds, given it holds up to some point only. */
+function lastWhere(max: number, test: (n: number) => boolean): number {
+  let low = 0;
+  let high = Math.ceil(max);
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (test(mid)) low = mid;
+    else high = mid - 1;
+  }
+  return low;
+}
+
+/** Smallest total contribution, in whole dollars, that brings income tax to $0. */
+export function maxUsefulContribution(t4: T4): number {
+  const owesTax = (rrsp: number) => calculateTax(t4, rrsp).total >= 0.005;
+  if (!owesTax(0)) return 0;
+  return lastWhere(t4.income, owesTax) + 1;
+}
+
+const percent = (rate: number) => `${+(rate * 100).toFixed(2)}%`;
+
+/**
+ * Points along the way to $0 tax where the tax rate drops, as amounts to
+ * contribute on top of `contributed`. The last one is the maximum refund.
+ */
+export function rateDropMarkers(t4: T4, contributed: number): Marker[] {
+  const income = incomeBeforeRrsp(t4);
+  const max = maxUsefulContribution(t4) - contributed;
+  if (max <= 0) return [];
+
+  const thresholds: { taxable: number; label: string }[] = [];
+  const addBrackets = (brackets: Bracket[], name: string) =>
+    brackets.slice(1).forEach((bracket, i) =>
+      thresholds.push({
+        taxable: brackets[i]!.upTo,
+        label: `Out of ${name} ${percent(bracket.rate)} bracket`,
+      }),
+    );
+  addBrackets(FEDERAL.brackets, "the federal");
+  addBrackets(ONTARIO.brackets, "Ontario’s");
+  for (const { over, rate } of ONTARIO.surtax) {
+    thresholds.push({
+      taxable: lastWhere(income, (taxable) => basicOntarioTax(t4, taxable) <= over),
+      label: `Clear of Ontario’s ${percent(rate)} surtax`,
+    });
+  }
+
+  const markers = thresholds
+    .filter(({ taxable }) => taxable < income)
+    .map(({ taxable, label }) => ({ amount: Math.ceil(income - taxable - contributed), label }))
+    .filter(({ amount }) => amount > 0 && amount < max)
+    .sort((a, b) => a.amount - b.amount);
+
+  return [...markers, { amount: Math.ceil(max), label: "Maximum refund, $0 tax" }];
+}
