@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  estimatePayroll,
   calculateTax,
   healthPremium,
   maxUsefulContribution,
@@ -142,5 +143,20 @@ describe("rateDropMarkers", () => {
   it("is empty once contributions already cover all tax", () => {
     expect(rateDropMarkers(t4(60_000), 39_435)).toEqual([]);
     expect(rateDropMarkers(t4(60_000), 60_000)).toEqual([]);
+  });
+});
+
+describe("estimatePayroll", () => {
+  it.each([
+    [0, 0, 0, 0],
+    [3_000, 0, 0, 48.9],
+    [60_000, 3_361.75, 0, 978],
+    [85_000, 4_230.45, 416, 1_123.07],
+    [300_000, 4_230.45, 416, 1_123.07],
+  ])("on $%d of income", (income, cpp, cpp2, ei) => {
+    const estimate = estimatePayroll(income);
+    expect(estimate.cpp).toBeCloseTo(cpp, 2);
+    expect(estimate.cpp2).toBeCloseTo(cpp2, 2);
+    expect(estimate.ei).toBeCloseTo(ei, 2);
   });
 });

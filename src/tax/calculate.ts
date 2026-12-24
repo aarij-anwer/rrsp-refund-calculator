@@ -43,20 +43,24 @@ export function bracketTax(income: number, brackets: Bracket[]): number {
   return tax;
 }
 
+const cppRate = CPP.baseRate + CPP.enhancedRate;
+
+/** What one job held all year would deduct for CPP, CPP2 and EI. */
+export function estimatePayroll(income: number) {
+  return {
+    cpp: (clamp(income, CPP.exemption, CPP.firstCeiling) - CPP.exemption) * cppRate,
+    cpp2: (clamp(income, CPP.firstCeiling, CPP.secondCeiling) - CPP.firstCeiling) * CPP.secondRate,
+    ei: Math.min(income, EI.maxInsurable) * EI.rate,
+  };
+}
+
 /** Payroll contributions, using the T4 boxes when given and estimating them from income when not. */
 export function payroll(t4: T4) {
-  const pensionable = clamp(t4.income, CPP.exemption, CPP.firstCeiling) - CPP.exemption;
-  const cppRate = CPP.baseRate + CPP.enhancedRate;
-  const maxCpp = (CPP.firstCeiling - CPP.exemption) * cppRate;
-  const maxCpp2 = (CPP.secondCeiling - CPP.firstCeiling) * CPP.secondRate;
-
-  const cpp = Math.min(t4.cpp ?? pensionable * cppRate, maxCpp);
-  const cpp2 = Math.min(
-    t4.cpp2 ??
-      (clamp(t4.income, CPP.firstCeiling, CPP.secondCeiling) - CPP.firstCeiling) * CPP.secondRate,
-    maxCpp2,
-  );
-  const ei = Math.min(t4.ei ?? t4.income * EI.rate, EI.maxInsurable * EI.rate);
+  const estimate = estimatePayroll(t4.income);
+  const most = estimatePayroll(Infinity);
+  const cpp = Math.min(t4.cpp ?? estimate.cpp, most.cpp);
+  const cpp2 = Math.min(t4.cpp2 ?? estimate.cpp2, most.cpp2);
+  const ei = Math.min(t4.ei ?? estimate.ei, most.ei);
 
   return {
     baseCpp: (cpp * CPP.baseRate) / cppRate,

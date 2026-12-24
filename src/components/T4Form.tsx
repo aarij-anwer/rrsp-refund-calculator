@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { inputAmount } from "../money";
+import { estimatePayroll } from "../tax/calculate";
 import { RRSP_WINDOW } from "../tax/rates2026";
 import { MoneyInput } from "./MoneyInput";
 
@@ -43,14 +45,6 @@ const mainFields: FieldProps[] = [
   },
 ];
 
-const moreFields: FieldProps[] = [
-  { id: "cpp", box: "16", label: "CPP", placeholder: "Auto" },
-  { id: "cpp2", box: "16A", label: "CPP2", placeholder: "Auto" },
-  { id: "ei", box: "18", label: "EI", placeholder: "Auto" },
-  { id: "pension", box: "20", label: "Pension", placeholder: "0" },
-  { id: "unionDues", box: "44", label: "Union dues", placeholder: "0" },
-];
-
 interface Props {
   values: FormValues;
   onChange: (values: FormValues) => void;
@@ -59,9 +53,27 @@ interface Props {
 export function T4Form({ values, onChange }: Props) {
   const [showMore, setShowMore] = useState(false);
 
-  const field = ({ id, label, box, placeholder, describedBy }: FieldProps, size: string) => (
-    <div key={id} className="min-w-0">
-      <label htmlFor={id} className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
+  // Blank CPP and EI boxes show the estimate the calculation is using.
+  const estimate = estimatePayroll(values.income ?? 0);
+  const estimated = (amount: number) => ({
+    placeholder: inputAmount(Math.round(amount)),
+    describedBy: "estimate-note",
+  });
+  const moreFields: FieldProps[] = [
+    { id: "cpp", box: "16", label: "CPP", ...estimated(estimate.cpp) },
+    { id: "cpp2", box: "16A", label: "CPP2", ...estimated(estimate.cpp2) },
+    { id: "ei", box: "18", label: "EI", ...estimated(estimate.ei) },
+    { id: "pension", box: "20", label: "Pension", placeholder: "0" },
+    { id: "unionDues", box: "44", label: "Union dues", placeholder: "0" },
+  ];
+
+  const field = (
+    { id, label, box, placeholder, describedBy }: FieldProps,
+    layout: string,
+    size: string,
+  ) => (
+    <div key={id} className={layout}>
+      <label htmlFor={id} className="flex flex-wrap items-baseline gap-x-2 text-sm">
         <span className="font-medium">{label}</span>
         {box && <span className="shrink-0 text-soft">Box {box}</span>}
       </label>
@@ -83,7 +95,7 @@ export function T4Form({ values, onChange }: Props) {
     <form onSubmit={(e) => e.preventDefault()} className="card p-4 sm:p-6">
       <h2 className="text-lg font-semibold tracking-tight">Your T4 and RRSP</h2>
       <div className="mt-4 grid gap-4 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-2">
-        {mainFields.map((props) => field(props, "h-14 text-xl"))}
+        {mainFields.map((props) => field(props, "space-y-1.5", "h-14 text-xl"))}
         {/* On wide screens the note and the toggle share the row under the fields. */}
         <p
           id="contributed-note"
@@ -121,11 +133,18 @@ export function T4Form({ values, onChange }: Props) {
         </p>
       )}
       <div id="more-boxes" hidden={!showMore} className="mt-4 border-t border-line pt-4">
-        <p className="text-sm text-soft">
-          Optional. CPP and EI are worked out from your income if you leave them blank.
+        <p id="estimate-note" className="text-sm text-soft">
+          CPP and EI are estimates. Type over them if your T4 is different.
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 lg:grid-cols-5 lg:gap-x-5">
-          {moreFields.map((props) => field(props, "h-12 text-lg"))}
+        {/* A list with amounts down the right, then five across once there is room. */}
+        <div className="mt-4 grid gap-3 lg:grid-cols-5 lg:gap-5">
+          {moreFields.map((props) =>
+            field(
+              props,
+              "flex items-center justify-between gap-2 lg:block lg:space-y-1.5",
+              `h-12 w-32 shrink-0 text-lg min-[360px]:w-40 lg:w-full ${props.describedBy ? "[&_input]:placeholder:text-soft" : ""}`,
+            ),
+          )}
         </div>
       </div>
     </form>
