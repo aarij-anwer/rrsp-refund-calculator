@@ -39,7 +39,7 @@ export default function App() {
         </p>
       </header>
 
-      <main className="mt-4 grid items-start gap-3 sm:mt-8 sm:gap-8 lg:grid-cols-[22rem_1fr] lg:gap-12">
+      <main className="mt-4 space-y-3 sm:mt-8 sm:space-y-8 lg:space-y-10">
         <T4Form values={form} onChange={setForm} />
 
         {!form.income ? (
@@ -47,68 +47,74 @@ export default function App() {
             Enter box 14 from your T4 to see your estimate.
           </p>
         ) : (
-          <div className="min-w-0 space-y-6 sm:space-y-8">
-            {/* Stays in view on small screens, so picking a row below visibly changes the refund. */}
-            <div className="sticky top-0 z-10 -mx-4 border-b border-line bg-page px-4 pt-3 pb-2 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:p-0">
-              <Headline
-                extra={extra}
-                max={max}
-                onChange={setTarget}
-                taxNow={taxNow}
-                taxAfter={taxAfter}
-                withheld={withheld}
-              />
-              {max > 0 && (
-                <div className="mt-2 sm:mt-4">
-                  <ContributionSlider
-                    extra={extra}
-                    max={max}
-                    markers={markers}
-                    onChange={setTarget}
-                  />
-                </div>
-              )}
-            </div>
-            {max > 0 ? (
-              <>
-                <div className="flex items-center justify-between gap-4 bg-tint px-3 py-3 sm:px-4">
-                  <p>
-                    <strong>{dollars(max)} more</strong> brings your tax to $0, for{" "}
-                    {withheld === null ? (
-                      <strong>{dollars(taxNow)} in tax saved</strong>
-                    ) : (
-                      <strong>a {dollars(withheld)} refund</strong>
-                    )}
-                    .
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setTarget(max)}
-                    className="shrink-0 bg-accent px-4 py-2.5 font-medium text-on-accent hover:opacity-90"
-                  >
-                    Use max
-                  </button>
-                </div>
-                <Facts
+          <div className="flex flex-col gap-6 sm:gap-8 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
+            {/* On small screens this wrapper disappears, so the sticky block can span the table too. */}
+            <div className="contents lg:flex lg:flex-col lg:gap-8">
+              {/* Stays in view on small screens, so picking a row below visibly changes the refund. */}
+              <div className="sticky top-0 z-10 -mx-4 border-b border-line bg-page px-4 pt-3 pb-2 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:p-0">
+                <Headline
+                  extra={extra}
+                  max={max}
+                  onChange={setTarget}
                   taxNow={taxNow}
                   taxAfter={taxAfter}
                   withheld={withheld}
-                  nextHundred={taxAfter - taxAt(extra + 100)}
                 />
-                <Milestones
-                  markers={markers}
-                  extra={extra}
-                  taxAt={taxAt}
-                  withheld={withheld}
-                  onSelect={setTarget}
-                />
-              </>
-            ) : (
-              <p className="bg-tint px-4 py-3">
-                Your income tax is already $0, so contributing more won’t add to this year’s refund.
-                {contributed > maxTotal &&
-                  ` You only need to deduct ${dollars(maxTotal)} of your contributions. You can save the other ${dollars(contributed - maxTotal)} to deduct in a later year.`}
-              </p>
+                {max > 0 && (
+                  <div className="mt-2 sm:mt-4">
+                    <ContributionSlider
+                      extra={extra}
+                      max={max}
+                      markers={markers}
+                      onChange={setTarget}
+                    />
+                  </div>
+                )}
+              </div>
+              {max > 0 ? (
+                <>
+                  <div className="flex items-center justify-between gap-4 bg-tint px-3 py-3 sm:px-4">
+                    <p>
+                      <strong>{dollars(max)} more</strong> brings your tax to $0, for{" "}
+                      {withheld === null ? (
+                        <strong>{dollars(taxNow)} in tax saved</strong>
+                      ) : (
+                        <strong>a {dollars(withheld)} refund</strong>
+                      )}
+                      .
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setTarget(max)}
+                      className="shrink-0 bg-accent px-4 py-2.5 font-medium text-on-accent hover:opacity-90"
+                    >
+                      Use max
+                    </button>
+                  </div>
+                  <Facts
+                    taxNow={taxNow}
+                    taxAfter={taxAfter}
+                    withheld={withheld}
+                    nextHundred={taxAfter - taxAt(extra + 100)}
+                  />
+                </>
+              ) : (
+                <p className="bg-tint px-4 py-3">
+                  Your income tax is already $0, so contributing more won’t add to this year’s
+                  refund.
+                  {contributed > maxTotal &&
+                    ` You only need to deduct ${dollars(maxTotal)} of your contributions. You can save the other ${dollars(contributed - maxTotal)} to deduct in a later year.`}
+                </p>
+              )}
+            </div>
+            {max > 0 && (
+              <Milestones
+                markers={markers}
+                extra={extra}
+                taxAt={taxAt}
+                withheld={withheld}
+                onSelect={setTarget}
+              />
             )}
           </div>
         )}

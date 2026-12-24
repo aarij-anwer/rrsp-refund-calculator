@@ -25,9 +25,9 @@ export function Headline({ extra, max, onChange, taxNow, taxAfter, withheld }: H
       : "text-[clamp(1.75rem,10.5vw,2.75rem)]";
 
   return (
-    <div className="flex items-start gap-5 sm:gap-10">
+    <div className="flex items-start gap-5 sm:gap-10 lg:gap-6 xl:gap-10">
       {max > 0 && (
-        <div className="w-32 shrink-0 sm:w-48">
+        <div className="w-32 shrink-0 sm:w-48 lg:w-40 xl:w-48">
           <label htmlFor="extra" className="block text-sm text-soft sm:text-base">
             Contribute more
           </label>
@@ -44,7 +44,7 @@ export function Headline({ extra, max, onChange, taxNow, taxAfter, withheld }: H
           {refund === null ? "Tax you’d save" : owing ? "You’d owe" : "Your refund"}
         </h2>
         <p
-          className={`mt-1 ${size} leading-[1.15] sm:leading-none font-semibold tracking-tight tabular-nums sm:text-7xl ${
+          className={`mt-1 ${size} leading-[1.15] sm:leading-none font-semibold tracking-tight tabular-nums sm:text-7xl lg:text-6xl ${
             owing ? "text-owe" : "text-accent"
           }`}
         >
@@ -67,17 +67,17 @@ export function Facts({ taxNow, taxAfter, withheld, nextHundred }: FactsProps) {
   const now = withheld === null ? null : withheld - taxNow;
   const facts = [
     now !== null && {
-      label: Math.round(now) < 0 ? "You’d owe as of now" : "Refund as of now",
+      label: Math.round(now) < 0 ? "You’d owe now" : "Refund now",
       value: dollars(Math.abs(now)),
     },
     now !== null && { label: "Tax saved", value: dollars(taxNow - taxAfter) },
-    { label: "Income tax for 2026", value: dollars(taxAfter) },
+    { label: "2026 income tax", value: dollars(taxAfter) },
     { label: "Next $100 saves", value: dollarsAndCents(nextHundred) },
   ].filter((fact) => fact !== false);
 
   return (
     <div>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:gap-x-10">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:gap-x-10 lg:max-xl:grid">
         {facts.map(({ label, value }) => (
           <div key={label}>
             <dt className="text-sm text-soft">{label}</dt>

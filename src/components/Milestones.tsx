@@ -43,7 +43,7 @@ export function Milestones({ markers, extra, taxAt, withheld, onSelect }: Props)
                 {withheld === null ? "Tax saved" : "Refund"}
               </th>
               <th scope="col" className="hidden px-4 py-2 text-right font-medium sm:table-cell">
-                Saved per $100 in this step
+                Saved per $100
               </th>
             </tr>
           </thead>
@@ -56,7 +56,10 @@ export function Milestones({ markers, extra, taxAt, withheld, onSelect }: Props)
                   onClick={() => onSelect(amount)}
                   className={`cursor-pointer ${selected ? "bg-tint" : "hover:bg-tint/50"}`}
                 >
-                  <th scope="row" className="px-3 py-2.5 align-top font-normal sm:px-4 sm:align-middle">
+                  <th
+                    scope="row"
+                    className="px-3 py-2.5 align-top font-normal sm:px-4 sm:align-middle"
+                  >
                     <button type="button" aria-pressed={selected} className="text-left">
                       <span className="block font-semibold">{dollars(amount)} more</span>
                       <span className="block text-sm text-soft">{label}</span>
