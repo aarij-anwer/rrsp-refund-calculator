@@ -1,9 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ContributionSlider } from "./components/ContributionSlider";
+import { InvestRefund } from "./components/InvestRefund";
 import { Milestones } from "./components/Milestones";
 import { Facts, Headline } from "./components/Results";
-import { emptyForm, T4Form } from "./components/T4Form";
-import { dollars } from "./money";
+import { T4Form } from "./components/T4Form";
+import { loadSession, saveSession } from "./session";
+import { dollars } from "./shared/money";
+import { SiteHeader } from "./shared/SiteHeader";
 import {
   calculateTax,
   estimateWithheld,
@@ -14,8 +17,10 @@ import {
 import { RRSP_WINDOW } from "./tax/rates2026";
 
 export default function App() {
-  const [form, setForm] = useState(emptyForm);
-  const [target, setTarget] = useState(0);
+  const [saved] = useState(loadSession);
+  const [form, setForm] = useState(saved.form);
+  const [target, setTarget] = useState(saved.target);
+  useEffect(() => saveSession({ form, target }), [form, target]);
 
   const contributed = form.contributed ?? 0;
   const limit = form.limit ?? Infinity;
@@ -45,7 +50,8 @@ export default function App() {
   const best = withheld - taxAt(max);
 
   return (
-    <div className="mx-auto max-w-xl lg:max-w-5xl px-4 py-5 sm:px-6 sm:py-12">
+    <div className="page">
+      <SiteHeader current="rrsp" />
       <header>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">
           RRSP Refund Calculator
@@ -122,6 +128,7 @@ export default function App() {
                   ` You only need to deduct ${dollars(maxTotal)} of your contributions. You can save the other ${dollars(contributed - maxTotal)} to deduct in a later year.`}
               </p>
             )}
+            <InvestRefund refund={withheld - taxAfter} estimated={estimated} />
             {estimated && (
               <p className="text-sm text-pretty text-soft">
                 Box 22 is blank, so this assumes {dollars(payWithheld)} of income tax was deducted from

@@ -1,5 +1,5 @@
 import type { CSSProperties, KeyboardEvent } from "react";
-import { dollars } from "../money";
+import { dollars } from "../shared/money";
 import type { Marker } from "../tax/calculate";
 
 interface Props {

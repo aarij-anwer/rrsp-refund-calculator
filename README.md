@@ -2,9 +2,11 @@
 
 **Try it: [rrsptopup.pages.dev](https://rrsptopup.pages.dev/)**
 
+Sister site: [Smart Portfolio Allocator](https://github.com/aarij-anwer/stock-investment-calculator), at [smartportfolio.pages.dev](https://smartportfolio.pages.dev/).
+
 Copy the boxes from your T4 and see how much more to put in your RRSP to grow your 2026 Ontario tax refund, up to the point where your income tax reaches $0.
 
-The calculation runs in the browser. The site uses Google Analytics to measure visits and basic interactions, but the amounts you enter are not sent.
+The calculation runs in the browser. The site uses Google Analytics to measure visits and basic interactions, but the amounts you enter are not sent. They are kept in the browser tab until you close it. “Build a portfolio” passes your refund to the sister site, which takes it off the address before its Google tag loads.
 
 ## Run it
 
@@ -14,6 +16,8 @@ pnpm dev
 ```
 
 `pnpm test` runs the tax tests, and `pnpm build` typechecks and builds to `dist/`.
+
+`src/shared/` is the look and header both sites use. This copy is the original: after changing it, copy the folder to the sister repo.
 
 ## What it assumes
 

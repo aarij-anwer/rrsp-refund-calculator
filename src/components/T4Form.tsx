@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { dollars, inputAmount } from "../money";
+import { dollars, inputAmount } from "../shared/money";
 import { estimatePayroll, estimateWithheld } from "../tax/calculate";
 import { RRSP_WINDOW } from "../tax/rates2026";
-import { MoneyInput } from "./MoneyInput";
+import { MoneyInput } from "../shared/MoneyInput";
 
 export interface FormValues {
   income: number | null;
@@ -82,13 +82,23 @@ const otherIncomeFields: FieldProps[] = [
   },
 ];
 
+const hiddenFields = [
+  "cpp",
+  "cpp2",
+  "ei",
+  "pension",
+  "unionDues",
+  "otherIncome",
+] satisfies (keyof FormValues)[];
+
 interface Props {
   values: FormValues;
   onChange: (values: FormValues) => void;
 }
 
 export function T4Form({ values, onChange }: Props) {
-  const [showMore, setShowMore] = useState(false);
+  // Start open when a restored form has amounts in there, so they aren't hidden.
+  const [showMore, setShowMore] = useState(() => hiddenFields.some((id) => values[id] !== null));
 
   // Blank CPP and EI boxes show the estimate the calculation is using.
   const estimate = estimatePayroll(values.income ?? 0);

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { formatTyping, inputAmount, parseMoney } from "../money";
+import { formatTyping, inputAmount, parseMoney } from "./money";
 
 interface Props {
   id: string;

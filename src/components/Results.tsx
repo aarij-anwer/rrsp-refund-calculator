@@ -1,5 +1,5 @@
-import { dollars, dollarsAndCents } from "../money";
-import { MoneyInput } from "./MoneyInput";
+import { dollars, dollarsAndCents } from "../shared/money";
+import { MoneyInput } from "../shared/MoneyInput";
 
 interface HeadlineProps {
   extra: number;
