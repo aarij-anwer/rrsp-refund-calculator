@@ -1,0 +1,11 @@
+# The site now lives on Cloudflare. Netlify only forwards old links.
+# 302, not 301, so browsers don't cache it if the address changes again.
+[build]
+  command = "pnpm build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/*"
+  to = "https://top-up-my-rrsp.aarij-anwer.workers.dev/:splat"
+  status = 302
+  force = true
