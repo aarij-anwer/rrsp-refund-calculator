@@ -1,6 +1,6 @@
 # RRSP Refund Calculator
 
-**Try it: [maxreturn4you.netlify.app](https://maxreturn4you.netlify.app/)**
+**Try it: [rrsp-top-up.pages.dev](https://rrsp-top-up.pages.dev/)**
 
 Copy the boxes from your T4 and see how much more to put in your RRSP to grow your 2026 Ontario tax refund, up to the point where your income tax reaches $0.
 
