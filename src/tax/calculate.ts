@@ -1,6 +1,6 @@
 import { CPP, EI, FEDERAL, ONTARIO, type Bracket } from "./rates2026";
 
-/** Amounts from a T4 slip. `null` means the box was left blank. */
+/** Amounts from a T4 slip, plus any other income. `null` means it was left blank. */
 export interface T4 {
   /** Box 14 */
   income: number;
@@ -14,6 +14,8 @@ export interface T4 {
   pension: number | null;
   /** Box 44 */
   unionDues: number | null;
+  /** Fully taxed income from outside the T4, such as interest. No CPP or EI applies to it. */
+  otherIncome: number | null;
 }
 
 export interface TaxResult {
@@ -69,10 +71,10 @@ export function payroll(t4: T4) {
   };
 }
 
-/** Income after T4 deductions but before any RRSP deduction. */
+/** All income after T4 deductions but before any RRSP deduction. */
 function incomeBeforeRrsp(t4: T4): number {
   const deductions = payroll(t4).deductibleCpp + (t4.pension ?? 0) + (t4.unionDues ?? 0);
-  return Math.max(0, t4.income - deductions);
+  return Math.max(0, t4.income + (t4.otherIncome ?? 0) - deductions);
 }
 
 function federalTax(t4: T4, taxable: number): number {
@@ -119,6 +121,15 @@ export function calculateTax(t4: T4, rrsp: number): TaxResult {
   };
 }
 
+/**
+ * Box 22 for one job held all year at steady pay. Payroll withholding is designed to
+ * match the year's tax before any RRSP deduction, assuming only the basic TD1 credits.
+ * Employers don't know about other income, so it is left out.
+ */
+export function estimateWithheld(t4: T4): number {
+  return calculateTax({ ...t4, otherIncome: null }, 0).total;
+}
+
 /** Highest whole number in [0, max] for which `test` holds, given it holds up to some point only. */
 function lastWhere(max: number, test: (n: number) => boolean): number {
   let low = 0;
@@ -135,7 +146,7 @@ function lastWhere(max: number, test: (n: number) => boolean): number {
 export function maxUsefulContribution(t4: T4): number {
   const owesTax = (rrsp: number) => calculateTax(t4, rrsp).total >= 0.005;
   if (!owesTax(0)) return 0;
-  return lastWhere(t4.income, owesTax) + 1;
+  return lastWhere(incomeBeforeRrsp(t4), owesTax) + 1;
 }
 
 const percent = (rate: number) => `${+(rate * 100).toFixed(2)}%`;

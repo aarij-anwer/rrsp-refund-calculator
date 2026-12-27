@@ -4,14 +4,19 @@ import { Milestones } from "./components/Milestones";
 import { Facts, Headline } from "./components/Results";
 import { emptyForm, T4Form } from "./components/T4Form";
 import { dollars } from "./money";
-import { calculateTax, maxUsefulContribution, rateDropMarkers, type T4 } from "./tax/calculate";
+import {
+  calculateTax,
+  estimateWithheld,
+  maxUsefulContribution,
+  rateDropMarkers,
+  type T4,
+} from "./tax/calculate";
 import { RRSP_WINDOW } from "./tax/rates2026";
 
 export default function App() {
   const [form, setForm] = useState(emptyForm);
   const [target, setTarget] = useState(0);
 
-  const { withheld } = form;
   const contributed = form.contributed ?? 0;
   const limit = form.limit ?? Infinity;
   const { t4, markers, maxTotal } = useMemo(() => {
@@ -23,6 +28,12 @@ export default function App() {
     };
   }, [form]);
 
+  // A blank box 22 is estimated, so there is always a refund to show.
+  const estimated = form.withheld === null;
+  const payWithheld = form.withheld ?? estimateWithheld(t4);
+  // The field for tax on other income is hidden when there is none, so ignore what it held.
+  const withheld = payWithheld + (form.otherIncome ? (form.otherWithheld ?? 0) : 0);
+
   // Contributions past the limit can't be deducted, so they don't lower the tax.
   const deductible = (extra: number) => Math.min(contributed + extra, limit);
   const taxAt = (extra: number) => calculateTax(t4, deductible(extra)).total;
@@ -31,7 +42,7 @@ export default function App() {
   const taxNow = taxAt(0);
   const taxAfter = taxAt(extra);
   const reachesZero = deductible(max) >= maxTotal;
-  const best = withheld === null ? taxNow - taxAt(max) : withheld - taxAt(max);
+  const best = withheld - taxAt(max);
 
   return (
     <div className="mx-auto max-w-xl lg:max-w-5xl px-4 py-5 sm:px-6 sm:py-12">
@@ -58,9 +69,9 @@ export default function App() {
                 extra={extra}
                 max={max}
                 onChange={setTarget}
-                taxNow={taxNow}
                 taxAfter={taxAfter}
                 withheld={withheld}
+                estimated={estimated}
               />
               {max > 0 && (
                 <div className="mt-2 sm:mt-4">
@@ -81,11 +92,9 @@ export default function App() {
                     {reachesZero ? "brings your tax to $0" : "reaches your limit"}
                     {Math.round(best) < 0 ? ", but you’d still " : ", for "}
                     <strong>
-                      {withheld === null
-                        ? `${dollars(best)} in tax saved`
-                        : Math.round(best) < 0
-                          ? `owe ${dollars(-best)}`
-                          : `a\u00a0${dollars(best)} refund`}
+                      {Math.round(best) < 0
+                        ? `owe ${dollars(-best)}`
+                        : `${estimated ? "an estimated" : "a"}\u00a0${dollars(best)} refund`}
                     </strong>
                     .
                   </p>
@@ -111,6 +120,13 @@ export default function App() {
                 {reachesZero &&
                   contributed > maxTotal &&
                   ` You only need to deduct ${dollars(maxTotal)} of your contributions. You can save the other ${dollars(contributed - maxTotal)} to deduct in a later year.`}
+              </p>
+            )}
+            {estimated && (
+              <p className="text-sm text-pretty text-soft">
+                Box 22 is blank, so this assumes {dollars(payWithheld)} of income tax was deducted from
+                your pay. That fits one job held all year, with no RRSP contributions taken off your
+                pay. Enter box 22 for a more accurate refund.
               </p>
             )}
             {max > 0 && (
@@ -141,7 +157,8 @@ export default function App() {
           first, because going more than $2,000 over it costs&nbsp;1%&nbsp;a&nbsp;month.
         </p>
         <p>
-          This is an estimate, not tax advice. It covers one T4 with no other income, deductions or
+          This is an estimate, not tax advice. It covers one T4 and other fully taxed income,
+          but not dividends, capital gains, freelance work, a second T4, or other deductions and
           credits. Your numbers stay in this browser tab.
         </p>
       </footer>

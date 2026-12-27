@@ -6,7 +6,7 @@ interface Props {
   extra: number;
   /** Tax for the year after contributing this much more. */
   taxAt: (extra: number) => number;
-  withheld: number | null;
+  withheld: number;
   onSelect: (extra: number) => void;
 }
 
@@ -20,7 +20,7 @@ export function Milestones({ markers, extra, taxAt, withheld, onSelect }: Props)
       ...marker,
       // Two thresholds can round to the same dollar, leaving nothing between them.
       perHundred: step > 0 ? (saved / step) * 100 : null,
-      result: withheld === null ? taxAt(0) - tax : withheld - tax,
+      result: withheld - tax,
     };
   });
 
@@ -40,7 +40,7 @@ export function Milestones({ markers, extra, taxAt, withheld, onSelect }: Props)
                 Contribute
               </th>
               <th scope="col" className="px-2.5 py-2 text-right font-medium sm:px-4">
-                {withheld === null ? "Tax saved" : "Refund"}
+                Refund
               </th>
               <th
                 scope="col"

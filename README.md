@@ -17,8 +17,10 @@ pnpm dev
 
 ## What it assumes
 
-- You live in Ontario and have one T4 and no other income, deductions or credits.
+- You live in Ontario and have one T4, and no deductions or credits beyond the ones below.
+- Other income is fully taxed, with no CPP or EI, such as interest, EI benefits or net rental income. Dividends, capital gains, self-employment and second jobs follow different rules and aren't covered. Neither is paying back EI benefits at higher incomes.
 - You have unlimited RRSP contribution room, unless you enter your limit. It is your full limit for 2026, before this year's contributions, and is in CRA My Account.
+- A blank box 22 (income tax deducted) is estimated as the full year's tax on box 14, before any RRSP deduction. This fits one job held all year at steady pay, with no RRSP contributions taken off your pay.
 - Blank CPP and EI boxes are estimated from box 14. Amounts above the yearly maximums are ignored, although the CRA refunds those separately.
 
 It is an estimate, not tax advice.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   estimatePayroll,
+  estimateWithheld,
   calculateTax,
   healthPremium,
   maxUsefulContribution,
@@ -16,6 +17,7 @@ const t4 = (income: number, boxes: Partial<T4> = {}): T4 => ({
   ei: null,
   pension: null,
   unionDues: null,
+  otherIncome: null,
   ...boxes,
 });
 
@@ -166,6 +168,50 @@ describe("rateDropMarkers", () => {
 
   it("never rounds up past the limit", () => {
     expect(rateDropMarkers(t4(60_000), 0.5, 10_000).at(-1)!.amount).toBe(9_999);
+  });
+});
+
+describe("other income", () => {
+  it("is taxed at the top rate the salary reaches", () => {
+    const extra =
+      calculateTax(t4(85_000, { otherIncome: 1_000 }), 0).total - calculateTax(t4(85_000), 0).total;
+    expect(extra).toBeCloseTo(296.5, 1);
+  });
+
+  it("adds no CPP, EI or employment amount", () => {
+    expect(payroll(t4(50_000, { otherIncome: 20_000 }))).toEqual(payroll(t4(50_000)));
+    const withOther = calculateTax(t4(1_000, { ...noPayroll, otherIncome: 49_000 }), 0).federal;
+    const allSalary = calculateTax(t4(50_000, noPayroll), 0).federal;
+    expect(withOther - allSalary).toBeCloseTo((1_501 - 1_000) * 0.14);
+  });
+
+  it("is left out of the estimated withholding", () => {
+    expect(estimateWithheld(t4(85_000, { otherIncome: 10_000 }))).toBe(
+      estimateWithheld(t4(85_000)),
+    );
+  });
+
+  it("raises the contribution that reaches $0 tax, even past the salary", () => {
+    expect(maxUsefulContribution(t4(85_000, { otherIncome: 10_000 }))).toBe(73_873);
+    const slip = t4(10_000, { otherIncome: 60_000 });
+    const most = maxUsefulContribution(slip);
+    expect(most).toBeGreaterThan(10_000);
+    expect(calculateTax(slip, most).total).toBeLessThan(0.005);
+    expect(calculateTax(slip, most - 1).total).toBeGreaterThanOrEqual(0.005);
+    expect(rateDropMarkers(slip, 0).at(-1)!.amount).toBe(most);
+  });
+});
+
+describe("estimateWithheld", () => {
+  it("is the full year's tax before any RRSP deduction", () => {
+    expect(estimateWithheld(t4(85_000))).toBeCloseTo(15_551.05, 1);
+    expect(estimateWithheld(t4(0))).toBe(0);
+  });
+
+  it("takes pension contributions and union dues into account, as payroll does", () => {
+    expect(estimateWithheld(t4(85_000, { pension: 3_000, unionDues: 1_000 }))).toBeCloseTo(
+      calculateTax(t4(85_000), 4_000).total,
+    );
   });
 });
 

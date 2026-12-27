@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { dollars, inputAmount } from "../money";
-import { estimatePayroll } from "../tax/calculate";
+import { estimatePayroll, estimateWithheld } from "../tax/calculate";
 import { RRSP_WINDOW } from "../tax/rates2026";
 import { MoneyInput } from "./MoneyInput";
 
@@ -15,6 +15,10 @@ export interface FormValues {
   ei: number | null;
   pension: number | null;
   unionDues: number | null;
+  /** Fully taxed income from outside the T4. */
+  otherIncome: number | null;
+  /** Tax already taken off the other income. */
+  otherWithheld: number | null;
 }
 
 export const emptyForm: FormValues = {
@@ -27,6 +31,8 @@ export const emptyForm: FormValues = {
   ei: null,
   pension: null,
   unionDues: null,
+  otherIncome: null,
+  otherWithheld: null,
 };
 
 interface FieldProps {
@@ -41,7 +47,13 @@ interface FieldProps {
 
 const mainFields: FieldProps[] = [
   { id: "income", box: "14", label: "Employment income", placeholder: "85,000" },
-  { id: "withheld", box: "22", label: "Income tax deducted", placeholder: "15,500" },
+  {
+    id: "withheld",
+    box: "22",
+    label: "Income tax deducted",
+    placeholder: "15,500",
+    note: "Leave blank to use an estimate.",
+  },
   {
     id: "contributed",
     label: "RRSP contributions to date",
@@ -52,6 +64,21 @@ const mainFields: FieldProps[] = [
     id: "limit",
     label: "RRSP contribution limit",
     note: "Your full 2026 limit, before the contributions above. Blank means unlimited.",
+  },
+];
+
+const otherIncomeFields: FieldProps[] = [
+  {
+    id: "otherIncome",
+    label: "Other income",
+    placeholder: "0",
+    note: "Such as EI or rental profit after expenses.",
+  },
+  {
+    id: "otherWithheld",
+    label: "Tax deducted from other income",
+    placeholder: "0",
+    note: "From your other slips, such as box 22 on a T4E.",
   },
 ];
 
@@ -69,12 +96,16 @@ export function T4Form({ values, onChange }: Props) {
     placeholder: inputAmount(Math.round(amount)),
     describedBy: "estimate-note",
   });
+  const withheldEstimate = values.income
+    ? inputAmount(Math.round(estimateWithheld({ ...values, income: values.income })))
+    : null;
   const moreFields: FieldProps[] = [
     { id: "cpp", box: "16", label: "CPP", ...estimated(estimate.cpp) },
     { id: "cpp2", box: "16A", label: "CPP2", ...estimated(estimate.cpp2) },
     { id: "ei", box: "18", label: "EI", ...estimated(estimate.ei) },
     { id: "pension", box: "20", label: "Pension", placeholder: "0" },
     { id: "unionDues", box: "44", label: "Union dues", placeholder: "0" },
+    ...otherIncomeFields.filter(({ id }) => id !== "otherWithheld" || values.otherIncome),
   ];
 
   const field = (
@@ -109,9 +140,17 @@ export function T4Form({ values, onChange }: Props) {
 
   return (
     <form onSubmit={(e) => e.preventDefault()} className="card p-4 sm:p-6">
-      <h2 className="text-lg font-semibold tracking-tight">Your T4 and RRSP</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Your income and RRSP</h2>
       <div className="mt-4 grid gap-4">
-        {mainFields.map((props) => field(props, "space-y-1.5", "h-14 text-xl"))}
+        {mainFields.map((props) =>
+          props.id === "withheld" && withheldEstimate !== null
+            ? field(
+                { ...props, placeholder: withheldEstimate },
+                "space-y-1.5",
+                "h-14 text-xl [&_input]:placeholder:text-soft",
+              )
+            : field(props, "space-y-1.5", "h-14 text-xl"),
+        )}
         {overLimit > 0 && (
           <p role="status" className="-mt-2 text-sm text-owe">
             You’re {dollars(overLimit)} over your limit. You can’t deduct that part for 2026.
@@ -154,7 +193,7 @@ export function T4Form({ values, onChange }: Props) {
           {moreFields.map((props) =>
             field(
               props,
-              "flex items-center justify-between gap-2",
+              "flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 [&>label]:flex-1 [&>p]:w-full",
               `h-12 w-32 shrink-0 text-lg ${props.describedBy ? "[&_input]:placeholder:text-soft" : ""}`,
             ),
           )}
