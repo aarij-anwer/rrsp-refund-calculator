@@ -125,6 +125,7 @@ export default function App() {
                   </button>
                 </div>
                 <Facts
+                  extra={extra}
                   taxNow={taxNow}
                   taxAfter={taxAfter}
                   withheld={withheld}

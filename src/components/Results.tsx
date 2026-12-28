@@ -55,6 +55,7 @@ export function Headline({ extra, max, onChange, taxAfter, withheld, estimated }
 }
 
 interface FactsProps {
+  extra: number;
   taxNow: number;
   taxAfter: number;
   withheld: number;
@@ -62,31 +63,34 @@ interface FactsProps {
   nextHundred: number;
 }
 
-export function Facts({ taxNow, taxAfter, withheld, nextHundred }: FactsProps) {
+/** Labels and notes are kept short enough to stay on one line on a phone, so the cards line up. */
+export function Facts({ extra, taxNow, taxAfter, withheld, nextHundred }: FactsProps) {
   const now = withheld - taxNow;
   const owingNow = Math.round(now) < 0;
+  const ifAdded = `if you add ${dollars(extra)}`;
   const facts = [
     {
-      label: owingNow
-        ? "You’d owe without contributing more"
-        : "Refund without contributing more",
+      label: owingNow ? "You’d owe" : "Current refund",
       value: dollars(Math.abs(now)),
+      note: "if you add nothing",
     },
     {
       // With a balance owing, the savings pay that down before any of it is a refund.
-      label: owingNow ? "Tax saved by contributing more" : "Additional refund by contributing more",
+      label: owingNow ? "Tax saved" : "Additional refund",
       value: dollars(taxNow - taxAfter),
+      note: ifAdded,
     },
-    { label: "2026 tax", value: dollars(taxAfter) },
-    { label: "Next $100 saves", value: dollarsAndCents(nextHundred) },
+    { label: "2026 tax", value: dollars(taxAfter), note: ifAdded },
+    { label: "Next $100 saves", value: dollarsAndCents(nextHundred), note: "in 2026 tax" },
   ];
 
   return (
     <dl className="grid grid-cols-2 gap-2.5 sm:gap-3">
-      {facts.map(({ label, value }) => (
-        <div key={label} className="flex flex-col justify-between rounded-2xl bg-slip px-4 py-3">
-          <dt className="text-sm text-pretty text-soft">{label}</dt>
+      {facts.map(({ label, value, note }) => (
+        <div key={label} className="rounded-2xl bg-slip px-4 py-3">
+          <dt className="text-sm text-soft">{label}</dt>
           <dd className="text-lg font-medium tabular-nums">{value}</dd>
+          <dd className="text-[13px] text-soft tabular-nums">{note}</dd>
         </div>
       ))}
     </dl>
