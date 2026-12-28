@@ -64,14 +64,19 @@ interface FactsProps {
 
 export function Facts({ taxNow, taxAfter, withheld, nextHundred }: FactsProps) {
   const now = withheld - taxNow;
+  const owingNow = Math.round(now) < 0;
   const facts = [
     {
-      label: Math.round(now) < 0
-          ? "You’d owe without contributing more"
-          : "Refund without contributing more",
+      label: owingNow
+        ? "You’d owe without contributing more"
+        : "Refund without contributing more",
       value: dollars(Math.abs(now)),
     },
-    { label: "Tax saved by contributing more", value: dollars(taxNow - taxAfter) },
+    {
+      // With a balance owing, the savings pay that down before any of it is a refund.
+      label: owingNow ? "Tax saved by contributing more" : "Additional refund by contributing more",
+      value: dollars(taxNow - taxAfter),
+    },
     { label: "2026 tax", value: dollars(taxAfter) },
     { label: "Next $100 saves", value: dollarsAndCents(nextHundred) },
   ];
