@@ -4,7 +4,7 @@
 
 Copy the boxes from your T4 and see how much more to put in your RRSP to grow your 2026 Ontario tax refund, up to the point where your income tax reaches $0.
 
-The calculation runs in the browser. The site uses Google Analytics to measure visits and basic interactions, but the amounts you enter are not sent.
+The calculation runs in the browser. The site uses Google Analytics to measure visits and basic interactions, but the amounts you enter are not sent. The one exception is the Invest button, which passes the contribution amount to [Smart Portfolio Allocator](https://smart-portfolio-allocator.vercel.app/) when you click it.
 
 ## Run it
 

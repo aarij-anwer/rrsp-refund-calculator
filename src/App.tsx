@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { ContributionSlider } from "./components/ContributionSlider";
+import { Footer } from "./components/Footer";
+import { InvestButton } from "./components/InvestButton";
 import { Milestones } from "./components/Milestones";
 import { Facts, Headline } from "./components/Results";
 import { emptyForm, T4Form } from "./components/T4Form";
@@ -11,7 +13,6 @@ import {
   rateDropMarkers,
   type T4,
 } from "./tax/calculate";
-import { RRSP_WINDOW } from "./tax/rates2026";
 
 export default function App() {
   const [form, setForm] = useState(emptyForm);
@@ -53,6 +54,22 @@ export default function App() {
         <p className="mt-1 max-w-prose text-soft sm:mt-2">
           See how much to put in your RRSP and what you’d get back. For 2026 taxes in Ontario.
         </p>
+        <p className="mt-3 inline-flex items-center gap-2.5 rounded-2xl bg-tint px-4 py-2.5 font-medium max-sm:text-sm sm:mt-4">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-5 shrink-0 text-accent"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+          Your T4 numbers stay in your browser.
+        </p>
       </header>
 
       <main className="mt-4 grid grid-cols-1 gap-3 sm:mt-8 sm:gap-6 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
@@ -81,6 +98,7 @@ export default function App() {
                     markers={markers}
                     onChange={setTarget}
                   />
+                  <InvestButton amount={extra} />
                 </div>
               )}
             </div>
@@ -142,26 +160,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="mt-8 space-y-2 text-center text-sm text-soft sm:mt-12">
-        <p>
-          Contribute by {RRSP_WINDOW.to} to deduct it for 2026.
-          {form.limit === null &&
-            " With no limit entered, this page assumes unlimited RRSP room."}{" "}
-          Check your limit in{" "}
-          <a
-            className="text-accent underline"
-            href="https://www.canada.ca/en/revenue-agency/services/e-services/cra-login-services.html"
-          >
-            CRA My Account
-          </a>{" "}
-          first, because going more than $2,000 over it costs&nbsp;1%&nbsp;a&nbsp;month.
-        </p>
-        <p>
-          This is an estimate, not tax advice. It covers one T4 and other fully taxed income,
-          but not dividends, capital gains, freelance work, a second T4, or other deductions and
-          credits. Your numbers stay in this browser tab.
-        </p>
-      </footer>
+      <Footer noLimit={form.limit === null} />
     </div>
   );
 }
