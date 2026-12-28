@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
+import { AllocateRefund } from "./components/AllocateRefund";
 import { ContributionSlider } from "./components/ContributionSlider";
 import { Footer } from "./components/Footer";
-import { InvestButton } from "./components/InvestButton";
 import { Milestones } from "./components/Milestones";
 import { Facts, Headline } from "./components/Results";
 import { emptyForm, T4Form } from "./components/T4Form";
@@ -98,9 +98,9 @@ export default function App() {
                     markers={markers}
                     onChange={setTarget}
                   />
-                  <InvestButton amount={extra} />
                 </div>
               )}
+              <AllocateRefund refund={withheld - taxAfter} />
             </div>
             {max > 0 ? (
               <>
