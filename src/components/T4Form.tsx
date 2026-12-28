@@ -145,7 +145,14 @@ export function T4Form({ values, onChange }: Props) {
         {mainFields.map((props) =>
           props.id === "withheld" && withheldEstimate !== null
             ? field(
-                { ...props, placeholder: withheldEstimate },
+                {
+                  ...props,
+                  placeholder: withheldEstimate,
+                  note:
+                    values.withheld === null
+                      ? "Estimated. Type over it if your T4 is different."
+                      : "Clear this to use an estimate.",
+                },
                 "space-y-1.5",
                 "h-14 text-xl [&_input]:placeholder:text-soft",
               )
