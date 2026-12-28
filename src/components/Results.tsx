@@ -66,10 +66,12 @@ export function Facts({ taxNow, taxAfter, withheld, nextHundred }: FactsProps) {
   const now = withheld - taxNow;
   const facts = [
     {
-      label: Math.round(now) < 0 ? "You’d owe now" : "Refund now",
+      label: Math.round(now) < 0
+          ? "You’d owe without contributing more"
+          : "Refund without contributing more",
       value: dollars(Math.abs(now)),
     },
-    { label: "Tax saved", value: dollars(taxNow - taxAfter) },
+    { label: "Tax saved by contributing more", value: dollars(taxNow - taxAfter) },
     { label: "2026 tax", value: dollars(taxAfter) },
     { label: "Next $100 saves", value: dollarsAndCents(nextHundred) },
   ];
@@ -77,8 +79,8 @@ export function Facts({ taxNow, taxAfter, withheld, nextHundred }: FactsProps) {
   return (
     <dl className="grid grid-cols-2 gap-2.5 sm:gap-3">
       {facts.map(({ label, value }) => (
-        <div key={label} className="rounded-2xl bg-slip px-4 py-3">
-          <dt className="text-sm text-soft">{label}</dt>
+        <div key={label} className="flex flex-col justify-between rounded-2xl bg-slip px-4 py-3">
+          <dt className="text-sm text-pretty text-soft">{label}</dt>
           <dd className="text-lg font-medium tabular-nums">{value}</dd>
         </div>
       ))}
