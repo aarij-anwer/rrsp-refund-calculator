@@ -5,6 +5,7 @@ import { Footer } from "./components/Footer";
 import { Milestones } from "./components/Milestones";
 import { Facts, Headline } from "./components/Results";
 import { emptyForm, T4Form } from "./components/T4Form";
+import { TypewriterText } from "./components/TypewriterText";
 import { dollars } from "./money";
 import {
   calculateTax,
@@ -51,25 +52,10 @@ export default function App() {
         <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">
           RRSP Refund Calculator
         </h1>
-        <p className="mt-1 max-w-prose text-soft sm:mt-2">
-          See how much to put in your RRSP and what you’d get back. For 2026 taxes in Ontario.
-        </p>
-        <p className="mt-3 inline-flex items-center gap-2.5 rounded-2xl bg-tint px-4 py-2.5 font-medium max-sm:text-sm sm:mt-4">
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="size-5 shrink-0 text-accent"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect x="4" y="11" width="16" height="10" rx="2" />
-            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-          </svg>
-          Your T4 numbers stay in your browser.
-        </p>
+        <TypewriterText
+          text="See how much to put in your RRSP and what you’d get back. For 2026 taxes in Ontario."
+          className="mt-1 max-w-prose text-soft sm:mt-2"
+        />
       </header>
 
       <main className="mt-4 grid grid-cols-1 gap-3 sm:mt-8 sm:gap-6 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
