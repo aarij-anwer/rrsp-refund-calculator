@@ -3,10 +3,10 @@ import { AllocateRefund } from "./components/AllocateRefund";
 import { ContributionSlider } from "./components/ContributionSlider";
 import { Footer } from "./components/Footer";
 import { Milestones } from "./components/Milestones";
-import { Facts, Headline, NextHundred } from "./components/Results";
+import { Facts, Headline, PerHundred } from "./components/Results";
 import { emptyForm, T4Form } from "./components/T4Form";
 import { TypewriterText } from "./components/TypewriterText";
-import { dollars } from "./money";
+import { dollars, dollarsAndCents } from "./money";
 import {
   calculateTax,
   estimateLimit,
@@ -48,7 +48,7 @@ export default function App() {
   const taxNow = taxAt(0);
   const taxAfter = taxAt(extra);
   const reachesZero = deductible(max) >= maxTotal;
-  // The real limit may be higher than the estimate, so the next $100 can still save tax there.
+  // Near an estimated limit the next $100 may run past it, which the real limit may well allow.
   const nextHundredAt = (from: number) =>
     taxAt(from) - (limitEstimated ? calculateTax(t4, contributed + from + 100).total : taxAt(from + 100));
   const nextHundred = nextHundredAt(extra);
@@ -59,15 +59,32 @@ export default function App() {
       .slice(0, -1)
       .map(({ amount }) => ({ amount, saves: nextHundredAt(amount) }))
       .find(({ amount, saves }) => amount > extra && saves < nextHundred - 0.005) ?? null;
-  const limitName = `your ${limitEstimated ? "estimated " : ""}RRSP limit`;
-  const noDropNote =
-    extra < max
-      ? `No more bracket drops before ${reachesZero ? "your tax reaches $0" : limitName}.`
-      : reachesZero
-        ? "Your 2026 tax is already $0."
-        : limitEstimated
-          ? "If your real limit is higher than our estimate."
-          : "You’ve reached your RRSP limit.";
+  const atMax = max > 0 && extra === max;
+  const perHundredNote = () => {
+    if (!atMax) {
+      if (drop) {
+        return `Drops to ${dollarsAndCents(drop.saves)} once you’ve added ${dollars(drop.amount)}.`;
+      }
+      const end = reachesZero
+        ? "your tax reaches $0"
+        : `your ${limitEstimated ? "estimated " : ""}RRSP limit`;
+      return `No more bracket drops before ${end}.`;
+    }
+    if (reachesZero) return "Your 2026 tax is $0, so adding more won’t increase your refund.";
+    if (!limitEstimated) return "You’ve reached your RRSP limit.";
+    return (
+      <>
+        That’s our estimate of your limit. Have unused room?{" "}
+        <button
+          type="button"
+          onClick={() => document.getElementById("limit")?.focus()}
+          className="font-medium text-accent underline"
+        >
+          Enter your real limit
+        </button>
+      </>
+    );
+  };
 
   return (
     <div className="mx-auto max-w-xl lg:max-w-5xl px-4 py-5 sm:px-6 sm:py-12">
@@ -77,7 +94,7 @@ export default function App() {
         </h1>
         <TypewriterText
           text="See how much each extra RRSP dollar adds to your refund, and where it starts adding less. For 2026 taxes in Ontario."
-          className="mt-1 max-w-prose text-soft sm:mt-2"
+          className="mt-1 text-soft sm:mt-2"
         />
       </header>
 
@@ -107,12 +124,13 @@ export default function App() {
                     markers={markers}
                     onChange={setTarget}
                   />
-                  <NextHundred
-                    saves={nextHundred}
+                  <PerHundred
+                    atMax={atMax}
+                    saves={atMax ? ((taxNow - taxAfter) / extra) * 100 : nextHundred}
                     owing={Math.round(withheld - taxAfter) < 0}
-                    drop={drop}
-                    otherwise={noDropNote}
-                  />
+                  >
+                    {perHundredNote()}
+                  </PerHundred>
                 </div>
               )}
               <AllocateRefund refund={withheld - taxAfter} />

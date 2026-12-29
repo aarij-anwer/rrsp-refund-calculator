@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { dollars, dollarsAndCents } from "../money";
 import { MoneyInput } from "./MoneyInput";
 
@@ -54,32 +55,33 @@ export function Headline({ extra, max, onChange, taxAfter, withheld, estimated }
   );
 }
 
-interface NextHundredProps {
-  /** Tax the next $100 would save. */
+interface PerHundredProps {
+  /** At the end of the slider there is no next $100, so this looks back at the average instead. */
+  atMax: boolean;
+  /** What $100 saves: the next one, or the average of those added once at the end. */
   saves: number;
   /** Whether there is still a balance owing, which the savings pay down first. */
   owing: boolean;
-  /** Where the rate next falls, and what $100 saves from there. */
-  drop: { amount: number; saves: number } | null;
-  /** Shown when there is no drop ahead. */
-  otherwise: string;
+  /** What comes next: where the rate drops, or why the slider ends here. */
+  children: ReactNode;
 }
 
-/** The point of the page: what more RRSP money is worth from here, and where it is worth less. */
-export function NextHundred({ saves, owing, drop, otherwise }: NextHundredProps) {
+/** The point of the page: what RRSP money is worth from here, and where it is worth less. */
+export function PerHundred({ atMax, saves, owing, children }: PerHundredProps) {
+  const verb = atMax ? (owing ? "saved you" : "got you back") : owing ? "saves you" : "gets you back";
   return (
     <div className="mt-3 rounded-2xl bg-tint px-4 py-3.5 sm:mt-4 sm:px-5 sm:py-4">
       <p className="flex flex-wrap items-baseline gap-x-2 font-medium">
-        Your next $100 {owing ? "saves you" : "gets you back"}
+        {/* On phones the figure keeps its own line, so it doesn't move when the wording changes. */}
+        <span className="basis-full sm:basis-auto">
+          {atMax ? "Each" : "Your next"} $100 {verb}
+        </span>
         <strong className="text-3xl font-semibold tracking-tight text-accent tabular-nums">
           {dollarsAndCents(saves)}
         </strong>
+        {atMax && "on average"}
       </p>
-      <p className="mt-1 text-sm text-pretty text-soft tabular-nums">
-        {drop
-          ? `Drops to ${dollarsAndCents(drop.saves)} once you’ve added ${dollars(drop.amount)}.`
-          : otherwise}
-      </p>
+      <p className="mt-1 text-sm text-pretty text-soft tabular-nums">{children}</p>
     </div>
   );
 }
@@ -91,10 +93,12 @@ interface FactsProps {
   withheld: number;
 }
 
-/** Labels and notes are kept short enough to stay on one line on a phone, so the cards line up. */
+/** Values sit at the bottom of each card, so they line up even if a label wraps on a small phone. */
 export function Facts({ extra, taxNow, taxAfter, withheld }: FactsProps) {
   const now = withheld - taxNow;
+  const total = withheld - taxAfter;
   const owingNow = Math.round(now) < 0;
+  const owingAfter = Math.round(total) < 0;
   const ifAdded = `if you add ${dollars(extra)}`;
   const facts = [
     {
@@ -108,20 +112,26 @@ export function Facts({ extra, taxNow, taxAfter, withheld }: FactsProps) {
       value: dollars(taxNow - taxAfter),
       note: ifAdded,
     },
-    { label: "2026 tax", value: dollars(taxAfter), note: ifAdded },
     {
-      label: "Average per $100",
+      label: owingAfter ? "You’d still owe" : "Total 2026 refund",
+      value: dollars(Math.abs(total)),
+      note: ifAdded,
+    },
+    {
+      label: "Average return per $100",
       value: extra > 0 ? dollarsAndCents(((taxNow - taxAfter) / extra) * 100) : "–",
       note: ifAdded,
+      // Matches the per-$100 block above, which it goes with.
+      background: "bg-tint",
     },
   ];
 
   return (
     <dl className="grid grid-cols-2 gap-2.5 sm:gap-3">
-      {facts.map(({ label, value, note }) => (
-        <div key={label} className="rounded-2xl bg-slip px-4 py-3">
-          <dt className="text-sm text-soft">{label}</dt>
-          <dd className="text-lg font-medium tabular-nums">{value}</dd>
+      {facts.map(({ label, value, note, background = "bg-slip" }) => (
+        <div key={label} className={`flex flex-col rounded-2xl ${background} px-3 py-3 sm:px-4`}>
+          <dt className="text-[13px] text-soft sm:text-sm">{label}</dt>
+          <dd className="mt-auto text-lg font-medium tabular-nums">{value}</dd>
           <dd className="text-[13px] text-soft tabular-nums">{note}</dd>
         </div>
       ))}
