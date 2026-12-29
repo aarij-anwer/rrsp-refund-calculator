@@ -7,7 +7,7 @@ function Note({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="sm:grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-4 lg:block">
       <h2 className="font-medium text-ink">{title}</h2>
-      <p className="mt-1 text-pretty sm:mt-0 lg:mt-1">{children}</p>
+      <p className="mt-1 sm:text-pretty sm:mt-0 lg:mt-1">{children}</p>
     </section>
   );
 }

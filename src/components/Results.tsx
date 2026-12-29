@@ -79,7 +79,7 @@ export function PerHundred({ atMax, saves, owing, children }: PerHundredProps) {
         {atMax && <span className="text-sm whitespace-nowrap sm:text-base">on average</span>}
       </p>
       {/* Below desktop width this keeps room for the longest note, so the slider below doesn't move while it is dragged. */}
-      <p className="mt-2 min-h-10 text-sm max-[359px]:min-h-15 text-pretty text-soft tabular-nums lg:min-h-5">{children}</p>
+      <p className="mt-2 min-h-10 text-sm max-[359px]:min-h-15 sm:text-pretty text-soft tabular-nums lg:min-h-5">{children}</p>
     </div>
   );
 }
