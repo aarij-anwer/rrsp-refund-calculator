@@ -3,7 +3,7 @@ import { AllocateRefund } from "./components/AllocateRefund";
 import { ContributionSlider } from "./components/ContributionSlider";
 import { Footer } from "./components/Footer";
 import { Milestones } from "./components/Milestones";
-import { Facts, Headline } from "./components/Results";
+import { Facts, Headline, NextHundred } from "./components/Results";
 import { emptyForm, T4Form } from "./components/T4Form";
 import { TypewriterText } from "./components/TypewriterText";
 import { dollars } from "./money";
@@ -48,11 +48,26 @@ export default function App() {
   const taxNow = taxAt(0);
   const taxAfter = taxAt(extra);
   const reachesZero = deductible(max) >= maxTotal;
-  const best = withheld - taxAt(max);
   // The real limit may be higher than the estimate, so the next $100 can still save tax there.
-  const taxAfterNext = limitEstimated
-    ? calculateTax(t4, contributed + extra + 100).total
-    : taxAt(extra + 100);
+  const nextHundredAt = (from: number) =>
+    taxAt(from) - (limitEstimated ? calculateTax(t4, contributed + from + 100).total : taxAt(from + 100));
+  const nextHundred = nextHundredAt(extra);
+  // The last marker is the end of the slider, not a drop. Health Premium steps can briefly
+  // raise the rate, so a marker only counts if $100 saves less from there.
+  const drop =
+    markers
+      .slice(0, -1)
+      .map(({ amount }) => ({ amount, saves: nextHundredAt(amount) }))
+      .find(({ amount, saves }) => amount > extra && saves < nextHundred - 0.005) ?? null;
+  const limitName = `your ${limitEstimated ? "estimated " : ""}RRSP limit`;
+  const noDropNote =
+    extra < max
+      ? `No more bracket drops before ${reachesZero ? "your tax reaches $0" : limitName}.`
+      : reachesZero
+        ? "Your 2026 tax is already $0."
+        : limitEstimated
+          ? "If your real limit is higher than our estimate."
+          : "You’ve reached your RRSP limit.";
 
   return (
     <div className="mx-auto max-w-xl lg:max-w-5xl px-4 py-5 sm:px-6 sm:py-12">
@@ -92,40 +107,23 @@ export default function App() {
                     markers={markers}
                     onChange={setTarget}
                   />
+                  <NextHundred
+                    saves={nextHundred}
+                    owing={Math.round(withheld - taxAfter) < 0}
+                    drop={drop}
+                    otherwise={noDropNote}
+                  />
                 </div>
               )}
               <AllocateRefund refund={withheld - taxAfter} />
             </div>
             {max > 0 ? (
               <>
-                <div className="flex items-center justify-between gap-4 rounded-2xl bg-tint px-4 py-3.5">
-                  <p className="text-pretty">
-                    <strong>{dollars(max)} more</strong>{" "}
-                    {reachesZero
-                      ? "brings your tax to $0"
-                      : `reaches your ${limitEstimated ? "estimated " : ""}RRSP limit`}
-                    {Math.round(best) < 0 ? ", but you’d still " : ", for "}
-                    <strong>
-                      {Math.round(best) < 0
-                        ? `owe ${dollars(-best)}`
-                        : `${estimated ? "an estimated" : "a"}\u00a0${dollars(best)} refund`}
-                    </strong>
-                    .
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setTarget(max)}
-                    className="shrink-0 rounded-full bg-accent px-5 py-2.5 font-medium text-on-accent transition hover:brightness-110 active:scale-95"
-                  >
-                    Use max
-                  </button>
-                </div>
                 <Facts
                   extra={extra}
                   taxNow={taxNow}
                   taxAfter={taxAfter}
                   withheld={withheld}
-                  nextHundred={taxAfter - taxAfterNext}
                 />
               </>
             ) : limitEstimated && !reachesZero ? (

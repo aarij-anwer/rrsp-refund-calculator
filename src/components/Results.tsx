@@ -43,7 +43,7 @@ export function Headline({ extra, max, onChange, taxAfter, withheld, estimated }
           {owing ? (estimated ? "You’d owe about" : "You’d owe") : estimated ? "Estimated refund" : "Your refund"}
         </h2>
         <p
-          className={`mt-1.5 ${size} leading-[1.15] sm:leading-none font-semibold tracking-tight tabular-nums sm:text-6xl ${
+          className={`mt-1.5 flex h-12 items-center ${size} leading-none font-semibold tracking-tight tabular-nums sm:text-5xl ${
             owing ? "text-owe" : "text-accent"
           }`}
         >
@@ -54,17 +54,45 @@ export function Headline({ extra, max, onChange, taxAfter, withheld, estimated }
   );
 }
 
+interface NextHundredProps {
+  /** Tax the next $100 would save. */
+  saves: number;
+  /** Whether there is still a balance owing, which the savings pay down first. */
+  owing: boolean;
+  /** Where the rate next falls, and what $100 saves from there. */
+  drop: { amount: number; saves: number } | null;
+  /** Shown when there is no drop ahead. */
+  otherwise: string;
+}
+
+/** The point of the page: what more RRSP money is worth from here, and where it is worth less. */
+export function NextHundred({ saves, owing, drop, otherwise }: NextHundredProps) {
+  return (
+    <div className="mt-3 rounded-2xl bg-tint px-4 py-3.5 sm:mt-4 sm:px-5 sm:py-4">
+      <p className="flex flex-wrap items-baseline gap-x-2 font-medium">
+        Your next $100 {owing ? "saves you" : "gets you back"}
+        <strong className="text-3xl font-semibold tracking-tight text-accent tabular-nums">
+          {dollarsAndCents(saves)}
+        </strong>
+      </p>
+      <p className="mt-1 text-sm text-pretty text-soft tabular-nums">
+        {drop
+          ? `Drops to ${dollarsAndCents(drop.saves)} once you’ve added ${dollars(drop.amount)}.`
+          : otherwise}
+      </p>
+    </div>
+  );
+}
+
 interface FactsProps {
   extra: number;
   taxNow: number;
   taxAfter: number;
   withheld: number;
-  /** Tax the next $100 would save. */
-  nextHundred: number;
 }
 
 /** Labels and notes are kept short enough to stay on one line on a phone, so the cards line up. */
-export function Facts({ extra, taxNow, taxAfter, withheld, nextHundred }: FactsProps) {
+export function Facts({ extra, taxNow, taxAfter, withheld }: FactsProps) {
   const now = withheld - taxNow;
   const owingNow = Math.round(now) < 0;
   const ifAdded = `if you add ${dollars(extra)}`;
@@ -81,7 +109,11 @@ export function Facts({ extra, taxNow, taxAfter, withheld, nextHundred }: FactsP
       note: ifAdded,
     },
     { label: "2026 tax", value: dollars(taxAfter), note: ifAdded },
-    { label: "Next $100 saves", value: dollarsAndCents(nextHundred), note: "in 2026 tax" },
+    {
+      label: "Average per $100",
+      value: extra > 0 ? dollarsAndCents(((taxNow - taxAfter) / extra) * 100) : "–",
+      note: ifAdded,
+    },
   ];
 
   return (
