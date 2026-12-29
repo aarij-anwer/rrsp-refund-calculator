@@ -1,7 +1,19 @@
-import { CPP, EI, FEDERAL, ONTARIO, RRSP_LIMIT, type Bracket } from "./rates2026";
+import {
+  CPP,
+  EI,
+  FEDERAL,
+  PROVINCES,
+  RRSP_LIMIT,
+  type Bracket,
+  type PhasedAmount,
+  type Province,
+  type ProvinceCode,
+} from "./rates2026";
 
 /** Amounts from a T4 slip, plus any other income. `null` means it was left blank. */
 export interface T4 {
+  /** Where they live on December 31, which decides the provincial tax. */
+  province: ProvinceCode;
   /** Box 14 */
   income: number;
   /** Box 16 */
@@ -21,8 +33,8 @@ export interface T4 {
 export interface TaxResult {
   taxableIncome: number;
   federal: number;
-  ontario: number;
-  healthPremium: number;
+  /** Includes any surtax and health premium. */
+  provincial: number;
   total: number;
 }
 
@@ -77,57 +89,75 @@ function incomeBeforeRrsp(t4: T4): number {
   return Math.max(0, t4.income + (t4.otherIncome ?? 0) - deductions);
 }
 
+function basicAmount(amount: number | PhasedAmount, taxable: number): number {
+  if (typeof amount === "number") return amount;
+  const { max, min, phaseOutFrom, phaseOutTo } = amount;
+  return max - (max - min) * clamp((taxable - phaseOutFrom) / (phaseOutTo - phaseOutFrom), 0, 1);
+}
+
 function federalTax(t4: T4, taxable: number): number {
-  const { max, min, phaseOutFrom, phaseOutTo } = FEDERAL.basicAmount;
-  const phasedOut = clamp((taxable - phaseOutFrom) / (phaseOutTo - phaseOutFrom), 0, 1);
   const { baseCpp, ei } = payroll(t4);
   const credits =
-    max - (max - min) * phasedOut + Math.min(t4.income, FEDERAL.employmentAmount) + baseCpp + ei;
+    basicAmount(FEDERAL.basicAmount, taxable) +
+    Math.min(t4.income, FEDERAL.employmentAmount) +
+    baseCpp +
+    ei;
   return Math.max(0, bracketTax(taxable, FEDERAL.brackets) - credits * FEDERAL.creditRate);
 }
 
-/** Ontario tax after credits, before surtax and the low-income reduction. */
-function basicOntarioTax(t4: T4, taxable: number): number {
+const provinceOf = (t4: T4): Province => PROVINCES[t4.province];
+
+/** Provincial tax after credits, before any surtax, health premium or low-income reduction. */
+function basicProvincialTax(t4: T4, taxable: number): number {
+  const province = provinceOf(t4);
   const { baseCpp, ei } = payroll(t4);
-  const credits = ONTARIO.basicAmount + baseCpp + ei;
-  return Math.max(0, bracketTax(taxable, ONTARIO.brackets) - credits * ONTARIO.creditRate);
+  const credits =
+    basicAmount(province.basicAmount, taxable) +
+    Math.min(t4.income, province.employmentAmount ?? 0) +
+    baseCpp +
+    ei;
+  const creditRate = province.brackets[0]!.rate;
+  return Math.max(0, bracketTax(taxable, province.brackets) - credits * creditRate);
 }
 
-function ontarioTax(t4: T4, taxable: number): number {
-  const basic = basicOntarioTax(t4, taxable);
-  const surtax = ONTARIO.surtax.reduce((sum, s) => sum + Math.max(0, basic - s.over) * s.rate, 0);
-  const tax = basic + surtax;
-  const reduction = Math.max(0, 2 * ONTARIO.taxReduction - tax);
-  return Math.max(0, tax - reduction);
-}
-
-export function healthPremium(taxable: number): number {
-  const step = ONTARIO.healthPremium.findLast((s) => taxable > s.from);
+export function healthPremium(taxable: number, steps = PROVINCES.ON.healthPremium): number {
+  const step = steps.findLast((s) => taxable > s.from);
   return step ? Math.min(step.cap, step.base + (taxable - step.from) * step.rate) : 0;
 }
 
-/** Income tax for the year after deducting `rrsp` in total contributions. */
-export function calculateTax(t4: T4, rrsp: number): TaxResult {
+function provincialTax(t4: T4, taxable: number, payrollOnly: boolean): number {
+  const { surtax = [], ontarioReduction, lowIncomeReduction, healthPremium: steps } = provinceOf(t4);
+  const basic = basicProvincialTax(t4, taxable);
+  const tax = surtax.reduce((sum, s) => sum + Math.max(0, basic - s.over) * s.rate, basic);
+
+  let reduction = 0;
+  if (ontarioReduction) reduction = Math.max(0, 2 * ontarioReduction - tax);
+  if (lowIncomeReduction && (lowIncomeReduction.onPayroll || !payrollOnly)) {
+    const { amount, from, rate } = lowIncomeReduction;
+    reduction = Math.max(0, amount - Math.max(0, taxable - from) * rate);
+  }
+  return Math.max(0, tax - reduction) + (steps ? healthPremium(taxable, steps) : 0);
+}
+
+/**
+ * Income tax for the year after deducting `rrsp` in total contributions. `payrollOnly` leaves out
+ * low-income reductions that employers don't apply.
+ */
+export function calculateTax(t4: T4, rrsp: number, payrollOnly = false): TaxResult {
   const taxableIncome = Math.max(0, incomeBeforeRrsp(t4) - rrsp);
   const federal = federalTax(t4, taxableIncome);
-  const ontario = ontarioTax(t4, taxableIncome);
-  const premium = healthPremium(taxableIncome);
-  return {
-    taxableIncome,
-    federal,
-    ontario,
-    healthPremium: premium,
-    total: federal + ontario + premium,
-  };
+  const provincial = provincialTax(t4, taxableIncome, payrollOnly);
+  return { taxableIncome, federal, provincial, total: federal + provincial };
 }
 
 /**
  * Box 22 for one job held all year at steady pay. Payroll withholding is designed to
  * match the year's tax before any RRSP deduction, assuming only the basic TD1 credits.
- * Employers don't know about other income, so it is left out.
+ * Employers don't know about other income, so it is left out. Outside Ontario and BC they
+ * don't apply the low-income reduction either, so it comes back in the refund.
  */
 export function estimateWithheld(t4: T4): number {
-  return calculateTax({ ...t4, otherIncome: null }, 0).total;
+  return calculateTax({ ...t4, otherIncome: null }, 0, true).total;
 }
 
 /**
@@ -185,11 +215,12 @@ export function rateDropMarkers(
       }),
     );
   addBrackets(FEDERAL.brackets, "federal");
-  addBrackets(ONTARIO.brackets, "Ontario");
-  for (const { over, rate } of ONTARIO.surtax) {
+  const province = provinceOf(t4);
+  addBrackets(province.brackets, province.name);
+  for (const { over, rate } of province.surtax ?? []) {
     thresholds.push({
-      taxable: lastWhere(income, (taxable) => basicOntarioTax(t4, taxable) <= over),
-      label: `Clears Ontario ${percent(rate)} surtax`,
+      taxable: lastWhere(income, (taxable) => basicProvincialTax(t4, taxable) <= over),
+      label: `Clears ${province.name} ${percent(rate)} surtax`,
     });
   }
 

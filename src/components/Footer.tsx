@@ -31,7 +31,8 @@ export function Footer({ noLimit }: { noLimit: boolean }) {
         </Note>
         <Note title="What’s covered">
           One T4 and other fully taxed income. Not dividends, capital gains, freelance work, a
-          second T4, or other deductions and credits.
+          second T4, or other deductions and credits. Quebec isn’t supported yet. Your province is
+          where you live on December 31, 2026.
         </Note>
       </div>
       <div className="mt-6 flex flex-col gap-2 border-t border-line pt-4 sm:mt-8 sm:flex-row sm:items-center sm:justify-between">
