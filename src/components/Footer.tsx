@@ -5,9 +5,9 @@ import { RRSP_LIMIT, RRSP_WINDOW } from "../tax/rates2026";
 
 function Note({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section>
+    <section className="sm:grid sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-4 lg:block">
       <h2 className="font-medium text-ink">{title}</h2>
-      <p className="mt-1 text-pretty">{children}</p>
+      <p className="mt-1 text-pretty sm:mt-0 lg:mt-1">{children}</p>
     </section>
   );
 }
@@ -15,7 +15,7 @@ function Note({ title, children }: { title: string; children: ReactNode }) {
 export function Footer({ noLimit }: { noLimit: boolean }) {
   return (
     <footer className="mt-10 border-t border-line pt-6 text-sm text-soft sm:mt-14 sm:pt-8">
-      <div className="grid gap-5 sm:grid-cols-3 sm:gap-8">
+      <div className="grid gap-5 lg:grid-cols-3 lg:gap-8">
         <Note title="Deadline">Contribute by {RRSP_WINDOW.to} to deduct it for 2026.</Note>
         <Note title="Your RRSP limit">
           {noLimit &&
@@ -31,7 +31,8 @@ export function Footer({ noLimit }: { noLimit: boolean }) {
         </Note>
         <Note title="What’s covered">
           One T4 and other fully taxed income. Not dividends, capital gains, freelance work, a
-          second T4, or other deductions and credits.
+          second T4, or other deductions and credits. Quebec isn’t supported yet. Your province is
+          where you live on December 31, 2026.
         </Note>
       </div>
       <div className="mt-6 flex flex-col gap-2 border-t border-line pt-4 sm:mt-8 sm:flex-row sm:items-center sm:justify-between">

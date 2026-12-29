@@ -10,8 +10,10 @@ import {
   rateDropMarkers,
   type T4,
 } from "./calculate";
+import { PROVINCES, type ProvinceCode } from "./rates2026";
 
 const t4 = (income: number, boxes: Partial<T4> = {}): T4 => ({
+  province: "ON",
   income,
   cpp: null,
   cpp2: null,
@@ -62,18 +64,19 @@ describe("calculateTax", () => {
 
 describe("published Ontario thresholds", () => {
   it("charges no Ontario tax up to $18,930 (EY, 2026 budget)", () => {
-    expect(calculateTax(t4(18_929, noPayroll), 0).ontario).toBeCloseTo(0, 1);
-    expect(calculateTax(t4(18_950, noPayroll), 0).ontario).toBeGreaterThan(1);
+    expect(calculateTax(t4(18_929, noPayroll), 0).provincial).toBeCloseTo(0, 1);
+    expect(calculateTax(t4(18_950, noPayroll), 0).provincial).toBeGreaterThan(1);
   });
 
   it("finishes clawing back the tax reduction at $24,870 (EY, 2026 budget)", () => {
-    const at = (income: number) => calculateTax(t4(income, noPayroll), 0).ontario;
+    const at = (income: number) =>
+      calculateTax(t4(income, noPayroll), 0).provincial - healthPremium(income);
     expect((at(24_800) - at(24_700)) / 100).toBeCloseTo(0.101, 4);
     expect((at(25_000) - at(24_900)) / 100).toBeCloseTo(0.0505, 4);
   });
 
   it("starts the surtaxes at $94,907 and $111,814 (TaxTips)", () => {
-    const at = (income: number) => calculateTax(t4(income, noPayroll), 0).ontario;
+    const at = (income: number) => calculateTax(t4(income, noPayroll), 0).provincial;
     const rate = (from: number) => (at(from + 50) - at(from)) / 50;
     expect(rate(94_800)).toBeCloseTo(0.0915, 4);
     expect(rate(94_910)).toBeCloseTo(0.0915 * 1.2, 4);
@@ -105,7 +108,7 @@ describe("Wealthsimple 2026 Ontario calculator (checked December 24, 2026)", () 
   ])("agrees at $%i with $%i in RRSP contributions", (income, rrsp, federal, provincial) => {
     const result = calculateTax(t4(income), rrsp);
     expect(Math.abs(result.federal - federal)).toBeLessThan(1);
-    expect(Math.abs(result.ontario + result.healthPremium - provincial)).toBeLessThan(1);
+    expect(Math.abs(result.provincial - provincial)).toBeLessThan(1);
   });
 });
 
@@ -254,5 +257,94 @@ describe("estimatePayroll", () => {
     expect(estimate.cpp).toBeCloseTo(cpp, 2);
     expect(estimate.cpp2).toBeCloseTo(cpp2, 2);
     expect(estimate.ei).toBeCloseTo(ei, 2);
+  });
+});
+
+describe("other provinces and territories", () => {
+  const codes = Object.keys(PROVINCES) as ProvinceCode[];
+  const provincial = (province: ProvinceCode, income: number) =>
+    calculateTax(t4(income, { ...noPayroll, province }), 0).provincial;
+
+  it.each([
+    ["NS", 15_220],
+    ["PE", 18_684],
+    ["NL", 22_772],
+  ] as const)("%s charges no provincial tax up to $%i (EY, TaxTips)", (province, income) => {
+    expect(provincial(province, income - 1)).toBeCloseTo(0, 0);
+    expect(provincial(province, income + 20)).toBeGreaterThan(1);
+  });
+
+  it.each([
+    ["BC", 44_952, 0.056, 0.0356],
+    ["PE", 30_000, 0.095, 0.05],
+    ["NS", 21_000, 0.0879, 0.05],
+  ] as const)("%s finishes clawing back its reduction at $%i", (province, end, rate, clawback) => {
+    const slope = (from: number) =>
+      (provincial(province, from + 50) - provincial(province, from)) / 50;
+    expect(slope(end - 60)).toBeCloseTo(rate + clawback, 4);
+    expect(slope(end + 5)).toBeCloseTo(rate, 4);
+  });
+
+  it("phases out Manitoba's basic amount between $200,000 and $400,000 (TaxTips)", () => {
+    const slope = (from: number) => (provincial("MB", from + 100) - provincial("MB", from)) / 100;
+    expect(slope(199_000)).toBeCloseTo(0.174, 4);
+    expect(slope(300_000)).toBeCloseTo(0.174 + (15_780 / 200_000) * 0.108, 4);
+    expect(slope(400_000)).toBeCloseTo(0.174, 4);
+  });
+
+  it("gives Yukon the 12.93% TaxTips lists while its basic amount phases out", () => {
+    const slope = (provincial("YT", 201_000) - provincial("YT", 200_000)) / 1_000;
+    expect(slope).toBeCloseTo(0.1293, 4);
+  });
+
+  it.each(codes)("%s tax never increases as contributions increase", (province) => {
+    for (const income of [18_000, 24_000, 30_000, 49_000, 130_000, 260_000, 600_000]) {
+      const slip = t4(income, { province });
+      let previous = Infinity;
+      for (let rrsp = 0; rrsp <= income + 1_000; rrsp += 97) {
+        const { total } = calculateTax(slip, rrsp);
+        expect(total).toBeLessThanOrEqual(previous + 1e-9);
+        previous = total;
+      }
+      expect(calculateTax(slip, maxUsefulContribution(slip)).total).toBeLessThan(0.005);
+    }
+  });
+
+  it("names the province in rate drops, with a surtax only in Ontario", () => {
+    const labels = rateDropMarkers(t4(120_000, { province: "AB" }), 0).map((m) => m.label);
+    expect(labels).toContain("Clears Alberta 10% rate");
+    expect(labels.join()).not.toMatch(/Ontario|surtax/);
+  });
+
+  it("estimates withholding without reductions that employers don't apply", () => {
+    const extra = (province: ProvinceCode) =>
+      estimateWithheld(t4(26_000, { province })) - calculateTax(t4(26_000, { province }), 0).total;
+    expect(extra("NB")).toBeGreaterThan(500);
+    for (const province of ["ON", "BC", "AB"] as const) expect(extra(province)).toBe(0);
+  });
+});
+
+describe("Wealthsimple 2026 calculator (checked December 29, 2026)", () => {
+  // Its Newfoundland and Labrador page still uses the basic amount from before the 2026 budget.
+  // Its PE figure at $250,000 is $4 higher, as if a bracket started at $142,250, not CRA's $142,520.
+  const oldBasicAmount = (13_094 - 11_188) * 0.087;
+
+  it.each<[ProvinceCode, number, number, number]>([
+    ["AB", 2_631, 8_470, 24_021],
+    ["BC", 2_567, 7_661, 27_480],
+    ["MB", 4_550, 12_912, 35_948],
+    ["NB", 4_274, 12_798, 35_524],
+    ["NL", 4_725 - oldBasicAmount, 13_652 - oldBasicAmount, 36_489 - oldBasicAmount],
+    ["NT", 2_384, 7_908, 25_183],
+    ["NS", 5_596, 15_562, 41_523],
+    ["NU", 1_549, 5_820, 19_206],
+    ["PE", 4_875, 14_582, 39_448 - 4],
+    ["SK", 3_802, 11_141, 29_252],
+    ["YT", 2_437, 7_766, 23_308],
+  ])("agrees in %s at $60,000, $120,000 and $250,000", (province, ...expected) => {
+    [60_000, 120_000, 250_000].forEach((income, i) => {
+      const { provincial } = calculateTax(t4(income, { province }), 0);
+      expect(Math.abs(provincial - expected[i]!)).toBeLessThanOrEqual(1);
+    });
   });
 });

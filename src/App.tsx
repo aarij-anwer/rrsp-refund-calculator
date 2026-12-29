@@ -4,6 +4,7 @@ import { AllocateRefund } from "./components/AllocateRefund";
 import { ContributionSlider } from "./components/ContributionSlider";
 import { Footer } from "./components/Footer";
 import { Milestones } from "./components/Milestones";
+import { ProvinceSelect } from "./components/ProvinceSelect";
 import { Facts, Headline, PerHundred } from "./components/Results";
 import { emptyForm, EXAMPLE_INCOME, T4Form } from "./components/T4Form";
 import { TypewriterText } from "./components/TypewriterText";
@@ -16,6 +17,7 @@ import {
   rateDropMarkers,
   type T4,
 } from "./tax/calculate";
+import { useProvince } from "./useProvince";
 
 export default function App() {
   const [entered, setForm] = useState(emptyForm);
@@ -26,6 +28,7 @@ export default function App() {
     [isExample, entered],
   );
   const [target, setTarget] = useState(0);
+  const { province, inQuebec, pick } = useProvince();
   const [showMore, setShowMore] = useState(false);
   // Small screens may have the limit tucked away, and a hidden field can't take focus.
   const editLimit = () => {
@@ -39,13 +42,13 @@ export default function App() {
   const limitEstimated = form.limit === null;
   const limit = form.limit ?? Math.max(estimateLimit(form.income ?? 0), contributed);
   const { t4, markers, maxTotal } = useMemo(() => {
-    const t4: T4 = { ...form, income: form.income ?? 0 };
+    const t4: T4 = { ...form, province, income: form.income ?? 0 };
     return {
       t4,
       markers: rateDropMarkers(t4, contributed, limit, limitEstimated),
       maxTotal: maxUsefulContribution(t4),
     };
-  }, [form, contributed, limit, limitEstimated]);
+  }, [form, province, contributed, limit, limitEstimated]);
 
   // A blank box 22 is estimated, so there is always a refund to show.
   const estimated = form.withheld === null;
@@ -102,17 +105,30 @@ export default function App() {
   return (
     <div className="mx-auto max-w-xl lg:max-w-5xl px-4 py-5 sm:px-6 sm:py-12">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">
-          mynext<span className="text-accent">100</span>
-        </h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">
+            mynext<span className="text-accent">100</span>
+          </h1>
+          <ProvinceSelect
+            value={province}
+            onChange={(next) => {
+              pick(next);
+              setTarget(0);
+            }}
+          />
+        </div>
         <TypewriterText
-          text="See what your next $100 in an RRSP gets you back. For 2026 taxes in Ontario."
+          text="See what your next $100 in an RRSP gets you back on your 2026 taxes."
           className="mt-1 text-soft sm:mt-2"
         />
+        <p role="status" className="text-sm text-soft not-empty:mt-1.5">
+          {inQuebec && "Quebec isn’t supported yet, so this shows Ontario."}
+        </p>
       </header>
 
       <main className="mt-4 grid grid-cols-1 gap-3 sm:mt-8 sm:gap-6 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
         <T4Form
+          province={province}
           values={entered}
           onChange={setForm}
           showMore={showMore}
@@ -210,9 +226,11 @@ export default function App() {
               pay. Enter box 22 for a more accurate refund.
             </p>
           )}
-          <p className="text-sm text-pretty text-soft">
-            Includes the Ontario surtax and health premium.
-          </p>
+          {province === "ON" && (
+            <p className="text-sm text-pretty text-soft">
+              Includes the Ontario surtax and health premium.
+            </p>
+          )}
         </div>
       </main>
 

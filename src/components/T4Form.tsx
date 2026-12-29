@@ -1,6 +1,6 @@
 import { dollars, inputAmount } from "../money";
 import { estimateLimit, estimatePayroll, estimateWithheld } from "../tax/calculate";
-import { RRSP_WINDOW } from "../tax/rates2026";
+import { RRSP_WINDOW, type ProvinceCode } from "../tax/rates2026";
 import { MoneyInput } from "./MoneyInput";
 
 export interface FormValues {
@@ -87,13 +87,14 @@ const otherIncomeFields: FieldProps[] = [
 ];
 
 interface Props {
+  province: ProvinceCode;
   values: FormValues;
   onChange: (values: FormValues) => void;
   showMore: boolean;
   onShowMore: (showMore: boolean) => void;
 }
 
-export function T4Form({ values, onChange, showMore, onShowMore }: Props) {
+export function T4Form({ province, values, onChange, showMore, onShowMore }: Props) {
   // Above the results on small screens, the form starts short so the results are in view.
   const tucked = `space-y-1.5 ${showMore ? "" : "max-lg:hidden"}`;
 
@@ -104,7 +105,7 @@ export function T4Form({ values, onChange, showMore, onShowMore }: Props) {
     placeholder: inputAmount(Math.round(amount)),
     describedBy: "estimate-note",
   });
-  const withheldEstimate = inputAmount(Math.round(estimateWithheld({ ...values, income })));
+  const withheldEstimate = inputAmount(Math.round(estimateWithheld({ ...values, province, income })));
   const limitEstimate = inputAmount(estimateLimit(income));
   const moreFields: FieldProps[] = [
     { id: "cpp", box: "16", label: "CPP", ...estimated(estimate.cpp) },
