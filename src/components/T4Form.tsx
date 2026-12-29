@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { dollars, inputAmount } from "../money";
-import { estimatePayroll, estimateWithheld } from "../tax/calculate";
+import { estimateLimit, estimatePayroll, estimateWithheld } from "../tax/calculate";
 import { RRSP_WINDOW } from "../tax/rates2026";
 import { MoneyInput } from "./MoneyInput";
 
@@ -8,7 +8,7 @@ export interface FormValues {
   income: number | null;
   withheld: number | null;
   contributed: number | null;
-  /** RRSP limit for the year, before any contributions. Blank means unlimited. */
+  /** RRSP limit for the year, before any contributions. Blank means estimate it. */
   limit: number | null;
   cpp: number | null;
   cpp2: number | null;
@@ -63,7 +63,7 @@ const mainFields: FieldProps[] = [
   {
     id: "limit",
     label: "RRSP contribution limit",
-    note: "Your full 2026 limit, before the contributions above. Blank means unlimited.",
+    note: "Your full 2026 limit, before the contributions above. Leave blank to use an estimate.",
   },
 ];
 
@@ -99,6 +99,7 @@ export function T4Form({ values, onChange }: Props) {
   const withheldEstimate = values.income
     ? inputAmount(Math.round(estimateWithheld({ ...values, income: values.income })))
     : null;
+  const limitEstimate = values.income ? inputAmount(estimateLimit(values.income)) : null;
   const moreFields: FieldProps[] = [
     { id: "cpp", box: "16", label: "CPP", ...estimated(estimate.cpp) },
     { id: "cpp2", box: "16A", label: "CPP2", ...estimated(estimate.cpp2) },
@@ -172,7 +173,20 @@ export function T4Form({ values, onChange }: Props) {
                 "space-y-1.5",
                 "h-14 text-xl [&_input]:placeholder:text-soft",
               )
-            : field(props, "space-y-1.5", "h-14 text-xl"),
+            : props.id === "limit" && limitEstimate !== null
+              ? field(
+                  {
+                    ...props,
+                    placeholder: limitEstimate,
+                    note:
+                      values.limit === null
+                        ? "Estimated from your income. Enter your real limit from CRA My Account, including unused room."
+                        : "Your full 2026 limit, before the contributions above. Clear this to use an estimate.",
+                  },
+                  "space-y-1.5",
+                  "h-14 text-xl [&_input]:placeholder:text-soft",
+                )
+              : field(props, "space-y-1.5", "h-14 text-xl"),
         )}
         {overLimit > 0 && (
           <p role="status" className="-mt-2 text-sm text-owe">

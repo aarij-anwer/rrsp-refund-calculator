@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ALLOCATOR_URL } from "../allocator";
-import { RRSP_WINDOW } from "../tax/rates2026";
+import { dollars } from "../money";
+import { RRSP_LIMIT, RRSP_WINDOW } from "../tax/rates2026";
 
 function Note({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -17,7 +18,8 @@ export function Footer({ noLimit }: { noLimit: boolean }) {
       <div className="grid gap-5 sm:grid-cols-3 sm:gap-8">
         <Note title="Deadline">Contribute by {RRSP_WINDOW.to} to deduct it for 2026.</Note>
         <Note title="Your RRSP limit">
-          {noLimit && "With no limit entered, this page assumes unlimited room. "}
+          {noLimit &&
+            `With no limit entered, this page estimates it as ${RRSP_LIMIT.rate * 100}% of box 14, up to ${dollars(RRSP_LIMIT.max)}. Your real one depends on your 2025 income, unused room and any workplace pension. `}
           Check yours in{" "}
           <a
             className="text-accent underline"

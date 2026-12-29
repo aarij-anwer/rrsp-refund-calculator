@@ -9,6 +9,7 @@ import { TypewriterText } from "./components/TypewriterText";
 import { dollars } from "./money";
 import {
   calculateTax,
+  estimateLimit,
   estimateWithheld,
   maxUsefulContribution,
   rateDropMarkers,
@@ -20,15 +21,18 @@ export default function App() {
   const [target, setTarget] = useState(0);
 
   const contributed = form.contributed ?? 0;
-  const limit = form.limit ?? Infinity;
+  // A blank limit is estimated. Having contributed more than that means the estimate is
+  // too low, not that they are over their limit.
+  const limitEstimated = form.limit === null;
+  const limit = form.limit ?? Math.max(estimateLimit(form.income ?? 0), contributed);
   const { t4, markers, maxTotal } = useMemo(() => {
     const t4: T4 = { ...form, income: form.income ?? 0 };
     return {
       t4,
-      markers: rateDropMarkers(t4, form.contributed ?? 0, form.limit ?? Infinity),
+      markers: rateDropMarkers(t4, contributed, limit, limitEstimated),
       maxTotal: maxUsefulContribution(t4),
     };
-  }, [form]);
+  }, [form, contributed, limit, limitEstimated]);
 
   // A blank box 22 is estimated, so there is always a refund to show.
   const estimated = form.withheld === null;
@@ -45,6 +49,10 @@ export default function App() {
   const taxAfter = taxAt(extra);
   const reachesZero = deductible(max) >= maxTotal;
   const best = withheld - taxAt(max);
+  // The real limit may be higher than the estimate, so the next $100 can still save tax there.
+  const taxAfterNext = limitEstimated
+    ? calculateTax(t4, contributed + extra + 100).total
+    : taxAt(extra + 100);
 
   return (
     <div className="mx-auto max-w-xl lg:max-w-5xl px-4 py-5 sm:px-6 sm:py-12">
@@ -53,7 +61,7 @@ export default function App() {
           RRSP Refund Calculator
         </h1>
         <TypewriterText
-          text="See how much to put in your RRSP and what you’d get back. For 2026 taxes in Ontario."
+          text="See how much each extra RRSP dollar adds to your refund, and where it starts adding less. For 2026 taxes in Ontario."
           className="mt-1 max-w-prose text-soft sm:mt-2"
         />
       </header>
@@ -93,7 +101,9 @@ export default function App() {
                 <div className="flex items-center justify-between gap-4 rounded-2xl bg-tint px-4 py-3.5">
                   <p className="text-pretty">
                     <strong>{dollars(max)} more</strong>{" "}
-                    {reachesZero ? "brings your tax to $0" : "reaches your limit"}
+                    {reachesZero
+                      ? "brings your tax to $0"
+                      : `reaches your ${limitEstimated ? "estimated " : ""}RRSP limit`}
                     {Math.round(best) < 0 ? ", but you’d still " : ", for "}
                     <strong>
                       {Math.round(best) < 0
@@ -115,9 +125,14 @@ export default function App() {
                   taxNow={taxNow}
                   taxAfter={taxAfter}
                   withheld={withheld}
-                  nextHundred={taxAfter - taxAt(extra + 100)}
+                  nextHundred={taxAfter - taxAfterNext}
                 />
               </>
+            ) : limitEstimated && !reachesZero ? (
+              <p className="rounded-2xl bg-tint px-4 py-3.5">
+                You’ve already used up our estimate of your RRSP limit. Enter your real limit to see
+                more.
+              </p>
             ) : (
               <p className="rounded-2xl bg-tint px-4 py-3.5">
                 {reachesZero ? "Your income tax is already $0" : "You’ve reached your RRSP limit"},
@@ -137,6 +152,7 @@ export default function App() {
             {max > 0 && (
               <Milestones
                 markers={markers}
+                reachesZero={reachesZero}
                 extra={extra}
                 taxAt={taxAt}
                 withheld={withheld}
