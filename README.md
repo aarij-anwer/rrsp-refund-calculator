@@ -1,8 +1,8 @@
-# RRSP Refund Calculator
+# mynext100
 
 **Try it: [rrsptopup.pages.dev](https://rrsptopup.pages.dev/)**
 
-See how much each extra RRSP dollar adds to your 2026 Ontario tax refund, and where it starts adding less. Copy the boxes from your T4 and move the slider.
+An RRSP refund calculator for Ontario. See what your next $100 in an RRSP gets you back on your 2026 taxes, and where it starts getting you less. Copy the boxes from your T4 and move the slider.
 
 ![Typing in $120,000 of income, then moving the contribution slider to show what the next $100 gets back and where it drops](docs/demo.gif)
 
