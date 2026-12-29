@@ -108,14 +108,25 @@ export default function App() {
         ) : (
           <div className="flex flex-col gap-3 sm:gap-6">
             <div className="card p-3.5 sm:p-6">
-              <Headline
-                extra={extra}
-                max={max}
-                onChange={setTarget}
-                taxAfter={taxAfter}
-                withheld={withheld}
-                estimated={estimated}
-              />
+              {max > 0 && (
+                <PerHundred
+                  atMax={atMax}
+                  saves={atMax ? ((taxNow - taxAfter) / extra) * 100 : nextHundred}
+                  owing={Math.round(withheld - taxAfter) < 0}
+                >
+                  {perHundredNote()}
+                </PerHundred>
+              )}
+              <div className={max > 0 ? "mt-4 sm:mt-5" : ""}>
+                <Headline
+                  extra={extra}
+                  max={max}
+                  onChange={setTarget}
+                  taxAfter={taxAfter}
+                  withheld={withheld}
+                  estimated={estimated}
+                />
+              </div>
               {max > 0 && (
                 <div className="mt-2 sm:mt-4">
                   <ContributionSlider
@@ -124,13 +135,6 @@ export default function App() {
                     markers={markers}
                     onChange={setTarget}
                   />
-                  <PerHundred
-                    atMax={atMax}
-                    saves={atMax ? ((taxNow - taxAfter) / extra) * 100 : nextHundred}
-                    owing={Math.round(withheld - taxAfter) < 0}
-                  >
-                    {perHundredNote()}
-                  </PerHundred>
                 </div>
               )}
               <AllocateRefund refund={withheld - taxAfter} />
