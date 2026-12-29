@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  estimateLimit,
   estimatePayroll,
   estimateWithheld,
   calculateTax,
@@ -168,6 +169,32 @@ describe("rateDropMarkers", () => {
 
   it("never rounds up past the limit", () => {
     expect(rateDropMarkers(t4(60_000), 0.5, 10_000).at(-1)!.amount).toBe(9_999);
+  });
+});
+
+describe("estimateLimit", () => {
+  it.each([
+    [0, 0],
+    [22_000, 3_960],
+    [85_000, 15_300],
+    [187_833, 33_810],
+    [200_000, 33_810],
+  ])("is 18% of income up to the cap at $%i", (income, limit) => {
+    expect(estimateLimit(income)).toBe(limit);
+  });
+
+  it.each([
+    [22_000, 634, [2_588], "Maximum refund, $0 tax"],
+    [85_000, 4_686, [15_300], "Reaches your estimated RRSP limit"],
+    [120_000, 7_364, [1_828, 4_963, 11_088, 21_410, 21_600], "Reaches your estimated RRSP limit"],
+    [200_000, 15_779, [17_433, 33_810], "Reaches your estimated RRSP limit"],
+  ])("sets the end of the range at $%i", (income, saved, amounts, label) => {
+    const slip = t4(income);
+    const markers = rateDropMarkers(slip, 0, estimateLimit(income), true);
+    const max = markers.at(-1)!;
+    expect(markers.map((m) => m.amount)).toEqual(amounts);
+    expect(max.label).toBe(label);
+    expect(Math.round(calculateTax(slip, 0).total - calculateTax(slip, max.amount).total)).toBe(saved);
   });
 });
 

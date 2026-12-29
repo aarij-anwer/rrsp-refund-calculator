@@ -7,6 +7,7 @@
  * - Federal basic amount: https://www.taxtips.ca/priortaxrates/tax-rates-2025-2026/canada.htm
  * - Health Premium: https://www.taxtips.ca/ontax/ontario-health-premium.htm
  * - Tax reduction: https://globaltaxnews.ey.com/news/2026-0747
+ * - RRSP limit: https://www.canada.ca/en/revenue-agency/services/tax/registered-plans-administrators/pspa/mp-rrsp-dpsp-tfsa-limits-ympe.html
  * - CPP and EI: https://www.taxtips.ca/cpp-qpp-and-ei/cpp-qpp-contribution-rates.htm
  */
 
@@ -20,6 +21,9 @@ export const TAX_YEAR = 2026;
 
 /** Contributions in this window can be deducted on the 2026 return. */
 export const RRSP_WINDOW = { from: "March 3, 2026", to: "March 1, 2027" };
+
+/** New RRSP room for the year: a share of the previous year's earned income, up to `max`. */
+export const RRSP_LIMIT = { rate: 0.18, max: 33_810 };
 
 export const FEDERAL = {
   brackets: [
