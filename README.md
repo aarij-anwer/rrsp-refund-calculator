@@ -4,7 +4,7 @@
 
 See how much each extra RRSP dollar adds to your 2026 Ontario tax refund, and where it starts adding less. Copy the boxes from your T4 and move the slider.
 
-![Typing in $85,000 of income, then moving the contribution slider up and down as the refund updates](docs/demo.gif)
+![Typing in $120,000 of income, then moving the contribution slider to show what the next $100 gets back and where it drops](docs/demo.gif)
 
 The calculation runs in the browser. The site uses Google Analytics to measure visits and basic interactions, but the amounts you enter are not sent. The one exception is the link under the slider, which passes your refund amount to [Smart Portfolio Allocator](https://smart-portfolio-allocator.vercel.app/) when you click it.
 
