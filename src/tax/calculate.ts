@@ -1,4 +1,4 @@
-import { CPP, EI, FEDERAL, ONTARIO, type Bracket } from "./rates2026";
+import { CPP, EI, FEDERAL, ONTARIO, RRSP_LIMIT, type Bracket } from "./rates2026";
 
 /** Amounts from a T4 slip, plus any other income. `null` means it was left blank. */
 export interface T4 {
@@ -130,6 +130,14 @@ export function estimateWithheld(t4: T4): number {
   return calculateTax({ ...t4, otherIncome: null }, 0).total;
 }
 
+/**
+ * RRSP limit for someone whose pay was about the same last year, with no unused room
+ * and no workplace pension.
+ */
+export function estimateLimit(income: number): number {
+  return Math.round(Math.min(income * RRSP_LIMIT.rate, RRSP_LIMIT.max));
+}
+
 /** Highest whole number in [0, max] for which `test` holds, given it holds up to some point only. */
 function lastWhere(max: number, test: (n: number) => boolean): number {
   let low = 0;
@@ -154,9 +162,14 @@ const percent = (rate: number) => `${+(rate * 100).toFixed(2)}%`;
 /**
  * Points along the way to $0 tax where the tax rate drops, as amounts to
  * contribute on top of `contributed`. The last one is the maximum refund, or
- * the RRSP limit when that comes first.
+ * the RRSP limit when that comes first. `limitEstimated` only changes its label.
  */
-export function rateDropMarkers(t4: T4, contributed: number, limit = Infinity): Marker[] {
+export function rateDropMarkers(
+  t4: T4,
+  contributed: number,
+  limit = Infinity,
+  limitEstimated = false,
+): Marker[] {
   const income = incomeBeforeRrsp(t4);
   const toZeroTax = Math.ceil(maxUsefulContribution(t4) - contributed);
   const room = Math.floor(limit - contributed);
@@ -186,6 +199,7 @@ export function rateDropMarkers(t4: T4, contributed: number, limit = Infinity): 
     .filter(({ amount }) => amount > 0 && amount < max)
     .sort((a, b) => a.amount - b.amount);
 
-  const label = room < toZeroTax ? "Reaches your RRSP limit" : "Maximum refund, $0 tax";
+  const limitLabel = `Reaches your ${limitEstimated ? "estimated " : ""}RRSP limit`;
+  const label = room < toZeroTax ? limitLabel : "Maximum refund, $0 tax";
   return [...markers, { amount: max, label }];
 }

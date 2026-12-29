@@ -3,6 +3,8 @@ import type { Marker } from "../tax/calculate";
 
 interface Props {
   markers: Marker[];
+  /** Whether the last marker is $0 tax, not the RRSP limit. */
+  reachesZero: boolean;
   extra: number;
   /** Tax for the year after contributing this much more. */
   taxAt: (extra: number) => number;
@@ -10,7 +12,22 @@ interface Props {
   onSelect: (extra: number) => void;
 }
 
-export function Milestones({ markers, extra, taxAt, withheld, onSelect }: Props) {
+export function Milestones({ markers, reachesZero, extra, taxAt, withheld, onSelect }: Props) {
+  // The last marker is the end of the slider, so on its own there is no drop to list.
+  if (markers.length === 1) {
+    const max = markers[0]!.amount;
+    return (
+      <section aria-labelledby="milestones" className="card p-3.5 sm:p-6">
+        <h2 id="milestones" className="text-lg font-semibold tracking-tight text-pretty">
+          No tax bracket drops before {reachesZero ? "your tax reaches $0" : "your limit"}
+        </h2>
+        <p className="mt-1 max-w-prose text-soft">
+          You’d save about {dollars(((taxAt(0) - taxAt(max)) / max) * 100)} per $100 on average.
+        </p>
+      </section>
+    );
+  }
+
   const rows = markers.map((marker, i) => {
     const from = markers[i - 1]?.amount ?? 0;
     const saved = taxAt(from) - taxAt(marker.amount);

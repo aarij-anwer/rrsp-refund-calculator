@@ -49,9 +49,15 @@ export function ContributionSlider({ extra, max, markers, onChange }: Props) {
         onChange={(e) => onChange(snap(e.target.valueAsNumber))}
         onKeyDown={onKeyDown}
       />
-      <div className="flex justify-between text-sm text-soft tabular-nums">
+      <div className="flex items-center justify-between text-sm text-soft tabular-nums">
         <span>$0</span>
-        <span>{dollars(max)}</span>
+        <button
+          type="button"
+          onClick={() => onChange(max)}
+          className="-my-1 rounded-md py-1 font-medium text-accent hover:underline"
+        >
+          Use max {dollars(max)}
+        </button>
       </div>
     </div>
   );

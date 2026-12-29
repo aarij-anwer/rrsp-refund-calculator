@@ -2,7 +2,7 @@
 
 **Try it: [rrsptopup.pages.dev](https://rrsptopup.pages.dev/)**
 
-Copy the boxes from your T4 and see how much more to put in your RRSP to grow your 2026 Ontario tax refund, up to the point where your income tax reaches $0.
+See how much each extra RRSP dollar adds to your 2026 Ontario tax refund, and where it starts adding less. Copy the boxes from your T4 and move the slider.
 
 ![Typing in $85,000 of income, then moving the contribution slider up and down as the refund updates](docs/demo.gif)
 
@@ -21,7 +21,7 @@ pnpm dev
 
 - You live in Ontario and have one T4, and no deductions or credits beyond the ones below.
 - Other income is fully taxed, with no CPP or EI, such as interest, EI benefits or net rental income. Dividends, capital gains, self-employment and second jobs follow different rules and aren't covered. Neither is paying back EI benefits at higher incomes.
-- You have unlimited RRSP contribution room, unless you enter your limit. It is your full limit for 2026, before this year's contributions, and is in CRA My Account.
+- A blank RRSP limit is estimated as 18% of box 14, up to $33,810. Your real limit depends on your 2025 income, unused room and any workplace pension, so it can be higher or lower. Enter your full limit for 2026, before this year's contributions, from CRA My Account.
 - A blank box 22 (income tax deducted) is estimated as the full year's tax on box 14, before any RRSP deduction. This fits one job held all year at steady pay, with no RRSP contributions taken off your pay.
 - Blank CPP and EI boxes are estimated from box 14. Amounts above the yearly maximums are ignored, although the CRA refunds those separately.
 
