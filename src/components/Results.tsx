@@ -14,15 +14,15 @@ interface HeadlineProps {
   estimated: boolean;
 }
 
-/** The contribution and what it gets you, side by side. */
+/** The contribution and the refund it leads to, side by side. */
 export function Headline({ extra, max, onChange, taxAfter, withheld, estimated }: HeadlineProps) {
   const refund = withheld - taxAfter;
   // Under 50 cents either way rounds to $0, which is neither a refund nor a balance.
   const owing = Math.round(refund) < 0;
   const amount = dollars(Math.abs(refund));
-  // Scales with the phone, and six figures go smaller still, to fit beside the field.
-  const size =
-    amount.length > 7 ? "text-[clamp(1.5rem,8vw,2.75rem)]" : "text-[clamp(1.5rem,8.75vw,2.75rem)]";
+  // Beside the field it supports the per-$100 figure. With no field, it is the main result.
+  const size = max > 0 ? "text-[clamp(1.25rem,6.5vw,1.875rem)]" : "text-[2.75rem] sm:text-5xl";
+  const color = owing ? "text-owe" : max > 0 ? "" : "text-accent";
 
   return (
     <div className="flex items-start gap-3 sm:gap-10">
@@ -44,9 +44,7 @@ export function Headline({ extra, max, onChange, taxAfter, withheld, estimated }
           {owing ? (estimated ? "You’d owe about" : "You’d owe") : estimated ? "Estimated refund" : "Your refund"}
         </h2>
         <p
-          className={`mt-1.5 flex h-12 items-center ${size} leading-none font-semibold tracking-tight tabular-nums sm:text-5xl ${
-            owing ? "text-owe" : "text-accent"
-          }`}
+          className={`mt-1.5 flex h-12 items-center ${size} leading-none font-semibold tracking-tight tabular-nums ${color}`}
         >
           {amount}
         </p>
@@ -70,18 +68,18 @@ interface PerHundredProps {
 export function PerHundred({ atMax, saves, owing, children }: PerHundredProps) {
   const verb = atMax ? (owing ? "saved you" : "got you back") : owing ? "saves you" : "gets you back";
   return (
-    <div className="mt-3 rounded-2xl bg-tint px-4 py-3.5 sm:mt-4 sm:px-5 sm:py-4">
-      <p className="flex flex-wrap items-baseline gap-x-2 font-medium">
-        {/* On phones the figure keeps its own line, so it doesn't move when the wording changes. */}
-        <span className="basis-full sm:basis-auto">
-          {atMax ? "Each" : "Your next"} $100 {verb}
-        </span>
-        <strong className="text-3xl font-semibold tracking-tight text-accent tabular-nums">
+    <div className="rounded-2xl bg-tint px-4 py-4 sm:px-6 sm:py-5">
+      <h2 className="font-medium sm:text-lg">
+        {atMax ? "Each" : "Your next"} $100 {verb}
+      </h2>
+      <p className="mt-1 flex items-baseline gap-x-2 font-medium">
+        <strong className="text-[clamp(2.5rem,22vw-1.875rem,3.25rem)] leading-none font-semibold tracking-tight text-accent tabular-nums sm:text-7xl">
           {dollarsAndCents(saves)}
         </strong>
-        {atMax && "on average"}
+        {atMax && <span className="text-sm whitespace-nowrap sm:text-base">on average</span>}
       </p>
-      <p className="mt-1 text-sm text-pretty text-soft tabular-nums">{children}</p>
+      {/* Below desktop width this keeps room for the longest note, so the slider below doesn't move while it is dragged. */}
+      <p className="mt-2 min-h-10 text-sm max-[359px]:min-h-15 text-pretty text-soft tabular-nums lg:min-h-5">{children}</p>
     </div>
   );
 }
