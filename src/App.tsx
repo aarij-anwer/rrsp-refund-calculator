@@ -193,13 +193,6 @@ export default function App() {
                 ` You only need to deduct ${dollars(maxTotal)} of your contributions. You can save the other ${dollars(contributed - maxTotal)} to deduct in a later year.`}
             </p>
           )}
-          {estimated && !isExample && (
-            <p className="text-sm text-pretty text-soft">
-              Box 22 is blank, so this assumes {dollars(payWithheld)} of income tax was deducted from
-              your pay. That fits one job held all year, with no RRSP contributions taken off your
-              pay. Enter box 22 for a more accurate refund.
-            </p>
-          )}
           {max > 0 && (
             <Milestones
               markers={markers}
@@ -209,6 +202,13 @@ export default function App() {
               withheld={withheld}
               onSelect={setTarget}
             />
+          )}
+          {estimated && !isExample && (
+            <p className="text-sm text-pretty text-soft">
+              Box 22 is blank, so this assumes {dollars(payWithheld)} of income tax was deducted from
+              your pay. That fits one job held all year, with no RRSP contributions taken off your
+              pay. Enter box 22 for a more accurate refund.
+            </p>
           )}
           <p className="text-sm text-pretty text-soft">
             Includes the Ontario surtax and health premium.
