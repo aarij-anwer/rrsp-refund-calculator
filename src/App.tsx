@@ -106,7 +106,7 @@ export default function App() {
     <div className="mx-auto max-w-xl lg:max-w-5xl px-4 py-5 sm:px-6 sm:py-12">
       <header>
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">
+          <h1 className="text-4xl font-semibold tracking-tight">
             mynext<span className="text-accent">100</span>
           </h1>
           <ProvinceSelect
@@ -138,7 +138,7 @@ export default function App() {
         <div className="flex flex-col gap-3 sm:gap-6">
           <div className="card p-3.5 sm:p-6">
             {isExample && (
-              <p className="mb-3 text-sm text-pretty text-soft sm:mb-4">
+              <p className="mb-3 text-sm sm:text-pretty text-soft sm:mb-4">
                 <span className="font-medium text-accent">Example:</span> {dollars(EXAMPLE_INCOME)}{" "}
                 salary. Enter box 14 from your T4 to see yours.
               </p>
@@ -220,14 +220,14 @@ export default function App() {
             />
           )}
           {estimated && !isExample && (
-            <p className="text-sm text-pretty text-soft">
+            <p className="text-sm sm:text-pretty text-soft">
               Box 22 is blank, so this assumes {dollars(payWithheld)} of income tax was deducted from
               your pay. That fits one job held all year, with no RRSP contributions taken off your
               pay. Enter box 22 for a more accurate refund.
             </p>
           )}
           {province === "ON" && (
-            <p className="text-sm text-pretty text-soft">
+            <p className="text-sm sm:text-pretty text-soft">
               Includes the Ontario surtax and health premium.
             </p>
           )}

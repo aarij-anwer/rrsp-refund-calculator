@@ -135,7 +135,7 @@ export function T4Form({ province, values, onChange, showMore, onShowMore }: Pro
         className={size}
       />
       {note && (
-        <p id={`${id}-note`} className="text-sm text-pretty text-soft">
+        <p id={`${id}-note`} className="text-sm sm:text-pretty text-soft">
           {note}
         </p>
       )}
