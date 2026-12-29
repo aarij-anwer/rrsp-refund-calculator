@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import { AllocateRefund } from "./components/AllocateRefund";
 import { ContributionSlider } from "./components/ContributionSlider";
 import { Footer } from "./components/Footer";
 import { Milestones } from "./components/Milestones";
 import { Facts, Headline, PerHundred } from "./components/Results";
-import { emptyForm, T4Form } from "./components/T4Form";
+import { emptyForm, EXAMPLE_INCOME, T4Form } from "./components/T4Form";
 import { TypewriterText } from "./components/TypewriterText";
 import { dollars, dollarsAndCents } from "./money";
 import {
@@ -17,8 +18,20 @@ import {
 } from "./tax/calculate";
 
 export default function App() {
-  const [form, setForm] = useState(emptyForm);
+  const [entered, setForm] = useState(emptyForm);
+  // Until box 14 is filled in, the results are for an example salary and nothing else.
+  const isExample = !entered.income;
+  const form = useMemo(
+    () => (isExample ? { ...emptyForm, income: EXAMPLE_INCOME } : entered),
+    [isExample, entered],
+  );
   const [target, setTarget] = useState(0);
+  const [showMore, setShowMore] = useState(false);
+  // Small screens may have the limit tucked away, and a hidden field can't take focus.
+  const editLimit = () => {
+    flushSync(() => setShowMore(true));
+    document.getElementById("limit")?.focus();
+  };
 
   const contributed = form.contributed ?? 0;
   // A blank limit is estimated. Having contributed more than that means the estimate is
@@ -77,7 +90,7 @@ export default function App() {
         That’s our estimate of your limit. Have unused room?{" "}
         <button
           type="button"
-          onClick={() => document.getElementById("limit")?.focus()}
+          onClick={editLimit}
           className="font-medium text-accent underline"
         >
           Enter your real limit
@@ -90,97 +103,117 @@ export default function App() {
     <div className="mx-auto max-w-xl lg:max-w-5xl px-4 py-5 sm:px-6 sm:py-12">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-4xl">
-          RRSP Refund Calculator
+          mynext<span className="text-accent">100</span>
         </h1>
         <TypewriterText
-          text="See how much each extra RRSP dollar adds to your refund, and where it starts adding less. For 2026 taxes in Ontario."
+          text="See what your next $100 in an RRSP gets you back. For 2026 taxes in Ontario."
           className="mt-1 text-soft sm:mt-2"
         />
       </header>
 
       <main className="mt-4 grid grid-cols-1 gap-3 sm:mt-8 sm:gap-6 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
-        <T4Form values={form} onChange={setForm} />
+        <T4Form
+          values={entered}
+          onChange={setForm}
+          showMore={showMore}
+          onShowMore={setShowMore}
+        />
 
-        {!form.income ? (
-          <p className="card p-5 text-center text-soft sm:p-12">
-            Enter box 14 from your T4 to see your estimate.
-          </p>
-        ) : (
-          <div className="flex flex-col gap-3 sm:gap-6">
-            <div className="card p-3.5 sm:p-6">
-              {max > 0 && (
-                <PerHundred
-                  atMax={atMax}
-                  saves={atMax ? ((taxNow - taxAfter) / extra) * 100 : nextHundred}
-                  owing={Math.round(withheld - taxAfter) < 0}
-                >
-                  {perHundredNote()}
-                </PerHundred>
-              )}
-              <div className={max > 0 ? "mt-4 sm:mt-5" : ""}>
-                <Headline
-                  extra={extra}
-                  max={max}
-                  onChange={setTarget}
-                  taxAfter={taxAfter}
-                  withheld={withheld}
-                  estimated={estimated}
-                />
-              </div>
-              {max > 0 && (
-                <div className="mt-2 sm:mt-4">
-                  <ContributionSlider
-                    extra={extra}
-                    max={max}
-                    markers={markers}
-                    onChange={setTarget}
-                  />
-                </div>
-              )}
-              <AllocateRefund refund={withheld - taxAfter} />
-            </div>
-            {max > 0 ? (
-              <>
-                <Facts
-                  extra={extra}
-                  taxNow={taxNow}
-                  taxAfter={taxAfter}
-                  withheld={withheld}
-                />
-              </>
-            ) : limitEstimated && !reachesZero ? (
-              <p className="rounded-2xl bg-tint px-4 py-3.5">
-                You’ve already used up our estimate of your RRSP limit. Enter your real limit to see
-                more.
-              </p>
-            ) : (
-              <p className="rounded-2xl bg-tint px-4 py-3.5">
-                {reachesZero ? "Your income tax is already $0" : "You’ve reached your RRSP limit"},
-                so contributing more won’t add to this year’s refund.
-                {reachesZero &&
-                  contributed > maxTotal &&
-                  ` You only need to deduct ${dollars(maxTotal)} of your contributions. You can save the other ${dollars(contributed - maxTotal)} to deduct in a later year.`}
-              </p>
-            )}
-            {estimated && (
-              <p className="text-sm text-pretty text-soft">
-                Box 22 is blank, so this assumes {dollars(payWithheld)} of income tax was deducted from
-                your pay. That fits one job held all year, with no RRSP contributions taken off your
-                pay. Enter box 22 for a more accurate refund.
+        <div className="flex flex-col gap-3 sm:gap-6">
+          <div className="card p-3.5 sm:p-6">
+            {isExample && (
+              <p className="mb-3 text-sm text-pretty text-soft sm:mb-4">
+                <span className="font-medium text-accent">Example:</span> {dollars(EXAMPLE_INCOME)}{" "}
+                salary. Enter box 14 from your T4 to see yours.
               </p>
             )}
             {max > 0 && (
-              <Milestones
-                markers={markers}
-                reachesZero={reachesZero}
-                extra={extra}
-                taxAt={taxAt}
-                withheld={withheld}
-                onSelect={setTarget}
-              />
+              <PerHundred
+                atMax={atMax}
+                saves={atMax ? ((taxNow - taxAfter) / extra) * 100 : nextHundred}
+                owing={Math.round(withheld - taxAfter) < 0}
+              >
+                {perHundredNote()}
+              </PerHundred>
             )}
+            <div className={max > 0 ? "mt-4 sm:mt-5" : ""}>
+              <Headline
+                extra={extra}
+                max={max}
+                onChange={setTarget}
+                taxAfter={taxAfter}
+                withheld={withheld}
+                estimated={estimated}
+              />
+            </div>
+            {max > 0 && (
+              <div className="mt-2 sm:mt-4">
+                <ContributionSlider
+                  extra={extra}
+                  max={max}
+                  markers={markers}
+                  onChange={setTarget}
+                />
+                {limitEstimated && !isExample && (
+                  <p className="mt-2 text-sm text-soft lg:hidden">
+                    RRSP limit is estimated.{" "}
+                    <button
+                      type="button"
+                      onClick={editLimit}
+                      className="font-medium text-accent underline"
+                    >
+                      Enter yours
+                    </button>
+                  </p>
+                )}
+              </div>
+            )}
+            {!isExample && <AllocateRefund refund={withheld - taxAfter} />}
           </div>
-        )}
+          {max > 0 ? (
+            <>
+              <Facts
+                extra={extra}
+                taxNow={taxNow}
+                taxAfter={taxAfter}
+                withheld={withheld}
+              />
+            </>
+          ) : limitEstimated && !reachesZero ? (
+            <p className="rounded-2xl bg-tint px-4 py-3.5">
+              You’ve already used up our estimate of your RRSP limit. Enter your real limit to see
+              more.
+            </p>
+          ) : (
+            <p className="rounded-2xl bg-tint px-4 py-3.5">
+              {reachesZero ? "Your income tax is already $0" : "You’ve reached your RRSP limit"},
+              so contributing more won’t add to this year’s refund.
+              {reachesZero &&
+                contributed > maxTotal &&
+                ` You only need to deduct ${dollars(maxTotal)} of your contributions. You can save the other ${dollars(contributed - maxTotal)} to deduct in a later year.`}
+            </p>
+          )}
+          {estimated && !isExample && (
+            <p className="text-sm text-pretty text-soft">
+              Box 22 is blank, so this assumes {dollars(payWithheld)} of income tax was deducted from
+              your pay. That fits one job held all year, with no RRSP contributions taken off your
+              pay. Enter box 22 for a more accurate refund.
+            </p>
+          )}
+          {max > 0 && (
+            <Milestones
+              markers={markers}
+              reachesZero={reachesZero}
+              extra={extra}
+              taxAt={taxAt}
+              withheld={withheld}
+              onSelect={setTarget}
+            />
+          )}
+          <p className="text-sm text-pretty text-soft">
+            Includes the Ontario surtax and health premium.
+          </p>
+        </div>
       </main>
 
       <Footer noLimit={form.limit === null} />

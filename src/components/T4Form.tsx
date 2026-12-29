@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { dollars, inputAmount } from "../money";
 import { estimateLimit, estimatePayroll, estimateWithheld } from "../tax/calculate";
 import { RRSP_WINDOW } from "../tax/rates2026";
@@ -20,6 +19,9 @@ export interface FormValues {
   /** Tax already taken off the other income. */
   otherWithheld: number | null;
 }
+
+/** Salary the page shows results for until box 14 is filled in. */
+export const EXAMPLE_INCOME = 100_000;
 
 export const emptyForm: FormValues = {
   income: null,
@@ -46,13 +48,16 @@ interface FieldProps {
 }
 
 const mainFields: FieldProps[] = [
-  { id: "income", box: "14", label: "Employment income", placeholder: "85,000" },
+  {
+    id: "income",
+    box: "14",
+    label: "Employment income",
+    placeholder: inputAmount(EXAMPLE_INCOME),
+  },
   {
     id: "withheld",
     box: "22",
     label: "Income tax deducted",
-    placeholder: "15,500",
-    note: "Leave blank to use an estimate.",
   },
   {
     id: "contributed",
@@ -63,7 +68,6 @@ const mainFields: FieldProps[] = [
   {
     id: "limit",
     label: "RRSP contribution limit",
-    note: "Your full 2026 limit, before the contributions above. Leave blank to use an estimate.",
   },
 ];
 
@@ -85,21 +89,23 @@ const otherIncomeFields: FieldProps[] = [
 interface Props {
   values: FormValues;
   onChange: (values: FormValues) => void;
+  showMore: boolean;
+  onShowMore: (showMore: boolean) => void;
 }
 
-export function T4Form({ values, onChange }: Props) {
-  const [showMore, setShowMore] = useState(false);
+export function T4Form({ values, onChange, showMore, onShowMore }: Props) {
+  // Above the results on small screens, the form starts short so the results are in view.
+  const tucked = `space-y-1.5 ${showMore ? "" : "max-lg:hidden"}`;
 
-  // Blank CPP and EI boxes show the estimate the calculation is using.
-  const estimate = estimatePayroll(values.income ?? 0);
+  // Blank boxes show the estimate the calculation is using, which starts with the example.
+  const income = values.income || EXAMPLE_INCOME;
+  const estimate = estimatePayroll(income);
   const estimated = (amount: number) => ({
     placeholder: inputAmount(Math.round(amount)),
     describedBy: "estimate-note",
   });
-  const withheldEstimate = values.income
-    ? inputAmount(Math.round(estimateWithheld({ ...values, income: values.income })))
-    : null;
-  const limitEstimate = values.income ? inputAmount(estimateLimit(values.income)) : null;
+  const withheldEstimate = inputAmount(Math.round(estimateWithheld({ ...values, income })));
+  const limitEstimate = inputAmount(estimateLimit(income));
   const moreFields: FieldProps[] = [
     { id: "cpp", box: "16", label: "CPP", ...estimated(estimate.cpp) },
     { id: "cpp2", box: "16A", label: "CPP2", ...estimated(estimate.cpp2) },
@@ -160,7 +166,7 @@ export function T4Form({ values, onChange }: Props) {
       <h2 className="text-lg font-semibold tracking-tight">Your income and RRSP</h2>
       <div className="mt-4 grid gap-4">
         {mainFields.map((props) =>
-          props.id === "withheld" && withheldEstimate !== null
+          props.id === "withheld"
             ? field(
                 {
                   ...props,
@@ -170,10 +176,10 @@ export function T4Form({ values, onChange }: Props) {
                       ? "Estimated. Type over it if your T4 is different."
                       : "Clear this to use an estimate.",
                 },
-                "space-y-1.5",
+                tucked,
                 "h-14 text-xl [&_input]:placeholder:text-soft",
               )
-            : props.id === "limit" && limitEstimate !== null
+            : props.id === "limit"
               ? field(
                   {
                     ...props,
@@ -183,7 +189,7 @@ export function T4Form({ values, onChange }: Props) {
                         ? "Estimated from your income. Enter your real limit from CRA My Account, including unused room."
                         : "Your full 2026 limit, before the contributions above. Clear this to use an estimate.",
                   },
-                  "space-y-1.5",
+                  tucked,
                   "h-14 text-xl [&_input]:placeholder:text-soft",
                 )
               : field(props, "space-y-1.5", "h-14 text-xl"),
@@ -197,10 +203,12 @@ export function T4Form({ values, onChange }: Props) {
           type="button"
           aria-expanded={showMore}
           aria-controls="more-boxes"
-          onClick={() => setShowMore(!showMore)}
+          onClick={() => onShowMore(!showMore)}
           className="flex items-center gap-1.5 justify-self-start rounded-md text-sm font-medium text-accent hover:underline"
         >
-          {showMore ? "Fewer T4 boxes" : "More T4 boxes"}
+          {showMore ? "Fewer" : "More"}
+          <span className="-ml-0.5 lg:hidden">details</span>
+          <span className="-ml-0.5 max-lg:hidden">T4 boxes</span>
           <svg
             aria-hidden
             viewBox="0 0 16 16"
