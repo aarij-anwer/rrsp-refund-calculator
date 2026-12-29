@@ -54,7 +54,7 @@ export default function App() {
         </h1>
         <TypewriterText
           text="See how much to put in your RRSP and what you’d get back. For 2026 taxes in Ontario."
-          className="mt-1 max-w-prose text-soft sm:mt-2"
+          className="mt-1 text-soft sm:mt-2"
         />
       </header>
 
